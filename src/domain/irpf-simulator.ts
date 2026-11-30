@@ -90,7 +90,7 @@ export function calculateIrpf2026(months: readonly IrpfMonth[]) {
   const healthMinor = Math.max(0, total("healthMinor") - total("healthReimbursementMinor"));
   const pensionMinor = total("pensionMinor");
   const withheldTaxMinor = total("withheldTaxMinor");
-  const deductiblePensionMinor = Math.min(pensionMinor, percent(incomeMinor, 1200));
+  const deductiblePensionMinor = Math.min(pensionMinor, Number(BigInt(incomeMinor) * 12n / 100n));
   const completeDeductionMinor = Math.min(incomeMinor, assertMinorUnits(inssMinor + healthMinor + deductiblePensionMinor));
   const simplifiedDeductionMinor = Math.min(percent(incomeMinor, 2000), 1_764_000);
 
@@ -106,9 +106,22 @@ export function calculateIrpf2026(months: readonly IrpfMonth[]) {
   }
   const complete = annualTax(completeDeductionMinor);
   const simplified = annualTax(simplifiedDeductionMinor);
+  const pensionLimitMinor = Number(BigInt(incomeMinor) * 12n / 100n);
+  const pensionRoomMinor = Math.max(0, pensionLimitMinor - pensionMinor);
+  const pensionTarget = annualTax(Math.min(incomeMinor, completeDeductionMinor + pensionRoomMinor));
+  // Smallest contribution reaching the minimum tax, without exceeding the limit.
+  let low = 0, high = pensionRoomMinor;
+  while (low < high) {
+    const middle = low + Math.floor((high - low) / 2);
+    if (annualTax(Math.min(incomeMinor, completeDeductionMinor + middle)).dueMinor <= pensionTarget.dueMinor) high = middle;
+    else low = middle + 1;
+  }
   return {
     incomeMinor, inssMinor, healthMinor, pensionMinor, deductiblePensionMinor, withheldTaxMinor,
     complete, simplified,
+    pensionLimitMinor, pensionRoomMinor, additionalPensionForMaxBenefitMinor: low,
+    additionalPensionTaxSavingMinor: complete.dueMinor - pensionTarget.dueMinor,
+    settlementWithAdditionalPensionMinor: pensionTarget.settlementMinor,
     advantageous: complete.dueMinor < simplified.dueMinor ? "complete" as const : "simplified" as const,
   };
 }

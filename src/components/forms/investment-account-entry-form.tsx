@@ -89,6 +89,11 @@ export function InvestmentAccountEntryForm({
         <input type="hidden" name="returnAccountId" value={returnAccountId} />
       ) : null}
       {state.message ? <FormMessage>{state.message}</FormMessage> : null}
+      <div className="flex flex-wrap gap-3 rounded-lg bg-slate-50 p-3 text-sm">
+        <Link className="font-semibold text-emerald-700 underline" href={`/transfers/new?planned=1&destinationAccountId=${accountId}`}>Programar transferência para investimento</Link>
+        <Link className="font-semibold text-emerald-700 underline" href={`/recurring-transactions/transfers/new?destinationAccountId=${accountId}`}>Criar aporte recorrente</Link>
+        <p className="w-full text-xs text-slate-600">Para previdência ou investimentos, escolha a conta de origem e a conta de investimento. A previsão não é um rendimento nem uma aplicação já realizada; após confirmar, vincule a entrada à posição pelo extrato.</p>
+      </div>
 
       <div className={`grid sm:grid-cols-2 ${compact ? "gap-3" : "gap-5"}`}>
         <Field label="Conta de investimento" error={state.fieldErrors?.accountId?.[0]} compact={compact}>

@@ -41,6 +41,9 @@ function revalidateFinancialPaths() {
   revalidatePath("/accounts");
   revalidatePath("/recurring-transactions");
   revalidatePath("/dashboard");
+  revalidatePath("/credit-cards", "layout");
+  revalidatePath("/reports", "layout");
+  revalidatePath("/investments", "layout");
 }
 
 function recurringTransactionHref(input: {
@@ -234,7 +237,7 @@ export async function toggleAccountEntryReconciliation(formData: FormData) {
     `/accounts/${parsed.data.accountId}?tab=statement&page=${
       parsed.data.page
     }&message=${
-      result.ok ? "reconciliation-updated" : "reconciliation-error"
+      result.ok ? "reconciliation-updated" : result.code
     }#account-register`,
   );
 }

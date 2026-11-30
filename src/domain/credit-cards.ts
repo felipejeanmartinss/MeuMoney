@@ -357,7 +357,7 @@ export function splitInstallments(
       installmentNumber: index + 1,
       installmentCount,
       amountMinor:
-        index === installmentCount - 1
+        index === 0
           ? totalAmountMinor - baseAmount * (installmentCount - 1)
           : baseAmount,
       competenceDate: boundedDayDate(reference.year, reference.month, 1),

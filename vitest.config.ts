@@ -6,4 +6,6 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   esbuild: { jsx: "automatic" },
+  // Bound concurrent WASM/Excel workers on developer machines and CI.
+  test: { maxWorkers: 4 },
 });

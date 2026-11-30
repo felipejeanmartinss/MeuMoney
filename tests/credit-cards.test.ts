@@ -95,10 +95,10 @@ describe("account card summary", () => {
 });
 
 describe("credit card installment split", () => {
-  it("preserves the exact total and puts the remainder in the last parcel", () => {
+  it("preserves the exact total and puts the remainder in the first parcel", () => {
     const installments = splitInstallments(10_00, 3, "2026-07-10", 20);
     expect(installments.map((item) => item.amountMinor)).toEqual([
-      333, 333, 334,
+      334, 333, 333,
     ]);
     expect(
       installments.reduce((sum, item) => sum + item.amountMinor, 0),

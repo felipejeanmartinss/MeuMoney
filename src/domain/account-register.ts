@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseMoneyInputToMinor } from "@/domain/money";
+import { assertMinorUnits, parseMoneyInputToMinor } from "@/domain/money";
 import type { TransactionStatus } from "@/types/database";
 
 export const ACCOUNT_REGISTER_ENTRY_TYPES = [
@@ -146,8 +146,7 @@ export function canReconcileAccountEntry(
   entry: Pick<AccountRegisterSourceEntry, "entryType" | "isActive" | "status">,
 ) {
   return (
-    entry.isActive &&
-    (entry.status === "completed" || entry.entryType === "transaction")
+    entry.isActive
   );
 }
 
@@ -166,19 +165,14 @@ function affectsCurrentBalance(
 ) {
   return (
     entry.isActive &&
-    entry.status === "completed" &&
-    entry.transactionDate < asOfDate
+    entry.transactionDate <= asOfDate
   );
 }
 
 function affectsProjectedBalance(
   entry: AccountRegisterSourceEntry,
-  asOfDate: string,
 ) {
-  return (
-    affectsCurrentBalance(entry, asOfDate) ||
-    (entry.isActive && entry.transactionDate >= asOfDate)
-  );
+  return entry.isActive;
 }
 
 export function summarizeAccountRegisterBalances(
@@ -186,8 +180,8 @@ export function summarizeAccountRegisterBalances(
   openingBalanceMinor: number,
   asOfDate: string,
 ): AccountRegisterBalanceSummary {
-  let currentBalanceMinor = openingBalanceMinor;
-  let projectedBalanceMinor = openingBalanceMinor;
+  let currentBalanceMinor = assertMinorUnits(openingBalanceMinor);
+  let projectedBalanceMinor = assertMinorUnits(openingBalanceMinor);
 
   for (const entry of entries) {
     const signedAmountMinor = accountRegisterSignedAmount(
@@ -195,10 +189,10 @@ export function summarizeAccountRegisterBalances(
       entry.amountMinor,
     );
     if (affectsCurrentBalance(entry, asOfDate)) {
-      currentBalanceMinor += signedAmountMinor;
+      currentBalanceMinor = assertMinorUnits(currentBalanceMinor + signedAmountMinor);
     }
-    if (affectsProjectedBalance(entry, asOfDate)) {
-      projectedBalanceMinor += signedAmountMinor;
+    if (affectsProjectedBalance(entry)) {
+      projectedBalanceMinor = assertMinorUnits(projectedBalanceMinor + signedAmountMinor);
     }
   }
 
@@ -224,15 +218,15 @@ export function buildAccountRegister(
         entry.direction,
         entry.amountMinor,
       );
-      if (affectsProjectedBalance(entry, asOfDate)) {
-        runningBalanceMinor += signedAmountMinor;
+      if (affectsProjectedBalance(entry)) {
+        runningBalanceMinor = assertMinorUnits(runningBalanceMinor + signedAmountMinor);
       }
 
       return {
         ...entry,
         signedAmountMinor,
         runningBalanceMinor,
-        isProjected: entry.transactionDate >= asOfDate,
+        isProjected: entry.status === "pending" || entry.transactionDate > asOfDate,
       };
     });
 

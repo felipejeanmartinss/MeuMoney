@@ -479,7 +479,10 @@ export async function setCurrentUserAccountEntryReconciled(
     ? {
         ok: false as const,
         message:
-          "Não foi possível atualizar a conciliação desta movimentação.",
+          error?.message.includes("invoice_forecast_amount_mismatch")
+            ? "A previsão difere do total da fatura. Confira a fatura antes de confirmar o pagamento."
+            : "Não foi possível atualizar a conciliação desta movimentação.",
+        code: error?.message.includes("invoice_forecast_amount_mismatch") ? "invoice-amount-mismatch" : "reconciliation-error",
       }
     : { ok: true as const };
 }

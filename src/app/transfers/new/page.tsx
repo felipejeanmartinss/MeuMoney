@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { TransferForm } from "@/components/forms/transfer-form";
 import { getTransferFormOptions } from "@/services/finance/transfers-service";
+import { currentIsoDate } from "@/utils/dates";
 
 export const metadata = { title: "Nova transferência" };
 
-export default async function NewTransferPage() {
+export default async function NewTransferPage({ searchParams }: { searchParams: Promise<{ planned?: string; destinationAccountId?: string }> }) {
+  const query = await searchParams;
   const { accounts, creditCards, hasError } = await getTransferFormOptions();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = currentIsoDate();
   const hasCompatiblePair =
     accounts.length >= 2 ||
     accounts.some((source) =>
@@ -61,7 +63,7 @@ export default async function NewTransferPage() {
           <TransferForm
             accounts={accounts}
             creditCards={creditCards}
-            values={{ transactionDate: today, status: "completed" }}
+            values={{ transactionDate: today, status: query.planned === "1" ? "pending" : "completed", destinationAccountId: accounts.find(a => a.id === query.destinationAccountId)?.id }}
           />
         </section>
       ) : null}

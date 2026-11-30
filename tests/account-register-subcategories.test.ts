@@ -134,7 +134,7 @@ describe("account register and subcategories", () => {
       "income",
     ]);
     expect(register.map((item) => item.runningBalanceMinor)).toEqual([
-      14000, 12500, 15000, 15000,
+      11000, 9500, 12000, 15000,
     ]);
   });
 
@@ -190,18 +190,18 @@ describe("account register and subcategories", () => {
       summarizeAccountRegisterBalances(source, 5_000, "2026-09-06"),
     ).toEqual({
       asOfDate: "2026-09-06",
-      currentBalanceMinor: 5_000,
-      projectedBalanceMinor: 10_000,
+      currentBalanceMinor: 6_000,
+      projectedBalanceMinor: 1_000,
     });
 
     const register = buildAccountRegister(source, 5_000, "2026-09-06");
     expect(register.map((item) => [item.id, item.isProjected])).toEqual([
       ["future-pending", true],
       ["future-completed", true],
-      ["realized-today", true],
-      ["overdue-pending", false],
+      ["realized-today", false],
+      ["overdue-pending", true],
     ]);
-    expect(register[0]?.runningBalanceMinor).toBe(10_000);
+    expect(register[0]?.runningBalanceMinor).toBe(1_000);
   });
 
   it("rejects an incomplete register rather than displaying a false balance", () => {
@@ -279,7 +279,7 @@ describe("account register and subcategories", () => {
     expect(parsed.page).toBe(4);
   });
 
-  it("allows an active pending transaction to be reconciled, but not a pending transfer", () => {
+  it("allows active pending transactions and account transfers to be reconciled", () => {
     expect(
       canReconcileAccountEntry({
         entryType: "transaction",
@@ -293,7 +293,7 @@ describe("account register and subcategories", () => {
         isActive: true,
         status: "pending",
       }),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       canReconcileAccountEntry({
         entryType: "transaction",

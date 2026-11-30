@@ -24,6 +24,10 @@ import { formatFinancialDate } from "@/utils/financial-formatters";
 const PAGE_SIZE = 100;
 
 const messages: Record<string, { text: string; error?: boolean }> = {
+  "invoice-amount-mismatch": {
+    text: "A previsão difere do total da fatura. Abra a fatura e confira os valores antes de confirmar o pagamento.",
+    error: true,
+  },
   "reconciliation-updated": {
     text: "Conciliação atualizada com sucesso.",
   },
@@ -200,7 +204,7 @@ export function AccountRegister({
   const pageStart = (page - 1) * PAGE_SIZE;
   const pageEntries = filteredEntries.slice(pageStart, page * PAGE_SIZE);
   const firstCurrentEntryIndex = filteredEntries.findIndex(
-    (entry) => !entry.isProjected,
+    (entry) => entry.transactionDate <= asOfDate,
   );
   const feedback = message ? messages[message] : undefined;
 
@@ -302,7 +306,7 @@ export function AccountRegister({
                       <td className="whitespace-nowrap px-2 py-1.5 font-medium text-slate-700">
                         {startsCurrentPeriod ? (
                           <span className="sr-only">
-                            Lançamentos realizados até {formatFinancialDate(asOfDate)}
+                            Lançamentos até {formatFinancialDate(asOfDate)}, inclusive previstos
                           </span>
                         ) : null}
                         {formatFinancialDate(entry.transactionDate)}

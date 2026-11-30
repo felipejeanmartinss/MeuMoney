@@ -2,6 +2,28 @@ import { describe, expect, it } from "vitest";
 import { applyIrpfMonthlyProjections, buildIrpfMonths, calculateIrpf2026, classifyIrpfCategory } from "../src/domain/irpf-simulator";
 
 describe("IRPF simulator", () => {
+  it("suggests only the pension amount still eligible and computes its tax benefit", () => {
+    const result = calculateIrpf2026(buildIrpfMonths(2026, [
+      { id: "income", date: "2026-01-01", kind: "salary", amountMinor: 20000000 },
+      { id: "pension", date: "2026-01-01", kind: "pension", amountMinor: 1000000 },
+    ]));
+    expect(result.pensionLimitMinor).toBe(2400000);
+    expect(result.pensionRoomMinor).toBe(1400000);
+    expect(result.additionalPensionForMaxBenefitMinor).toBeGreaterThan(1399900);
+    expect(result.additionalPensionForMaxBenefitMinor).toBeLessThanOrEqual(1400000);
+    expect(result.additionalPensionTaxSavingMinor).toBe(385000);
+    expect(result.settlementWithAdditionalPensionMinor).toBe(result.complete.settlementMinor + 385000);
+  });
+  it("does not suggest an unnecessary contribution when tax is already zero or cap is reached", () => {
+    const low = calculateIrpf2026(buildIrpfMonths(2026, [{ id: "low", date: "2026-01-01", kind: "salary", amountMinor: 100000 }]));
+    expect(low.additionalPensionForMaxBenefitMinor).toBe(0);
+    const capped = calculateIrpf2026(buildIrpfMonths(2026, [
+      { id: "income", date: "2026-01-01", kind: "salary", amountMinor: 10000001 },
+      { id: "pension", date: "2026-01-01", kind: "pension", amountMinor: 1200000 },
+    ]));
+    expect(capped.pensionRoomMinor).toBe(0);
+    expect(capped.additionalPensionTaxSavingMinor).toBe(0);
+  });
   it("classifies only explicit taxable and deductible categories", () => {
     expect(classifyIrpfCategory("income", "Salário", "Salário")).toBe("salary");
     expect(classifyIrpfCategory("income", "Férias", "Salário")).toBe("vacation");

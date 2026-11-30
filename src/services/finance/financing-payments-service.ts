@@ -33,8 +33,8 @@ export async function getFinancingPaymentOptions(currency?: string) {
   return { transactions, hasError: false };
 }
 
-export async function reconcileInstallment(args: Database["public"]["Functions"]["reconcile_financing_installment"]["Args"]) {
+export async function reconcileInstallment(args: Database["public"]["Functions"]["reconcile_financing_installment_v2"]["Args"]) {
   const { supabase } = await requireUser();
-  const { error } = await supabase.rpc("reconcile_financing_installment", args);
+  const { error } = await supabase.rpc("reconcile_financing_installment_v2", args);
   return !error;
 }

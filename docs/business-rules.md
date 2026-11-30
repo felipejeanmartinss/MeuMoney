@@ -63,7 +63,7 @@
 
 - Lançamentos são exclusivamente receitas ou despesas. O valor é sempre positivo em unidades menores; o tipo define o sinal no saldo.
 - Categorias de Receita só podem classificar receitas, e categorias de Despesa só podem classificar despesas. A integridade é validada no banco.
-- Somente lançamentos ativos e realizados participam do saldo atual. Lançamentos previstos e inativos permanecem no histórico sem efeito financeiro.
+- Lançamentos ativos até hoje, inclusive previstos, participam do saldo atual. A conciliação confirma a realização, mas não é requisito para o cálculo do saldo. Inativos não afetam saldos.
 - Editar conta, tipo, valor, status ou atividade não exige ajustar um saldo persistido: o saldo é recalculado a partir dos registros vigentes.
 - Transferência não é receita nem despesa e não recebe categoria.
 - A origem deve ser uma conta ativa. O destino pode ser outra conta ativa do mesmo usuário, inclusive em moeda diferente, ou um cartão de crédito ativo do mesmo usuário e da mesma moeda.
@@ -74,8 +74,10 @@
 - Lançamentos manuais podem ser excluídos definitivamente pelo proprietário com uma confirmação simples na própria listagem. Movimentos de investimento são removidos pela operação própria, que também reverte a posição. Lançamentos técnicos de fatura e contas a pagar continuam protegidos; transferências sem vínculo de investimento podem ser excluídas definitivamente.
 - Novos lançamentos, transferências e movimentos de investimento podem ser registrados dentro do extrato da conta, reutilizando os mesmos campos, validações e serviços das rotas dedicadas.
 - Um lançamento novo ou manual editado pode encaminhar seus dados validados ao cadastro de Contas a Pagar. O lançamento é salvo primeiro; a próxima ocorrência sugerida é mensal e posterior ao lançamento, enquanto frequência, término e data continuam sujeitos à confirmação explícita na etapa seguinte.
-- O saldo atual é o saldo inicial, mais receitas realizadas ativas, menos despesas realizadas ativas, mais transferências recebidas realizadas ativas e menos transferências enviadas realizadas ativas, sempre com data anterior ao dia corrente no fuso de São Paulo.
-- O saldo projetado parte do saldo atual e incorpora todos os lançamentos e transferências ativos com data de hoje ou futura, inclusive os previstos. Itens previstos vencidos continuam fora dos dois saldos até serem realizados ou remarcados.
+- O saldo atual é o saldo inicial mais todos os movimentos ativos com data até hoje (inclusive), no fuso de São Paulo, realizados ou previstos. O extrato usa a mesma regra.
+- O saldo projetado inclui todos os lançamentos e transferências ativos registrados, sem corte de data: inclusive previsões vencidas, recorrências geradas e previsões de fatura. Regras recorrentes ainda não geradas não constituem um fluxo infinito; o usuário escolhe o horizonte em Recorrências.
+- A view versionada `account_forecast_balances` usa RLS das tabelas de origem (`security_invoker`). A view antiga permanece disponível para clientes ainda não atualizados.
+- Reconciliar transferência prevista conclui as duas pontas; reconciliar previsão de pagamento de cartão fecha e paga a fatura usando o mesmo lançamento. Divergência com o total da fatura bloqueia a confirmação, sem reescrever silenciosamente o débito. Desmarcar conciliação não estorna o pagamento: para isso usa-se a operação de reabertura da fatura.
 - O extrato pertence à conta e combina receitas, despesas e o lado correspondente de cada transferência em ordem cronológica. O saldo linha a linha usa o realizado até ontem e passa a representar a projeção a partir de hoje; uma divisória visual separa os dois períodos.
 - O cabeçalho do extrato usa o saldo consolidado da mesma visão que alimenta Contas. Se a leitura das movimentações falhar ou o saldo reconstruído divergir do consolidado, o extrato é ocultado com aviso para não apresentar um histórico parcial como correto. A listagem não depende de campos de assinatura que não utiliza.
 - A página da conta mostra somente o extrato; recorrências permanecem em Recorrências e importações em Perfil > Importações.
@@ -92,7 +94,7 @@
 
 - Compra de cartão é despesa de consumo e exige categoria de Despesa ativa do mesmo usuário.
 - Compra não altera saldo de conta. Uma transferência realizada para o cartão reduz o saldo da conta de origem e o saldo devedor atual do cartão, sem exigir vínculo com uma fatura.
-- Valores são positivos e exatos em unidades menores; parcelas nunca possuem valor zero. Eventual resto da divisão fica na última parcela.
+- Valores são positivos e exatos em unidades menores; parcelas nunca possuem valor zero. Eventual resto da divisão fica na primeira parcela. A regra vale para novas sugestões e não altera compras existentes.
 - Compra realizada até o dia de fechamento pertence ao ciclo da fatura atual; após esse dia, pertence ao seguinte. Esse ciclo não determina o mês de reconhecimento nos relatórios de competência. Dias inexistentes em um mês são limitados ao último dia real.
 - A fatura mantém internamente o mês do ciclo de fechamento, mas é apresentada pelo mês imediatamente anterior ao vencimento. Assim, o ciclo que fecha e vence em janeiro aparece como fatura de dezembro, sem mover nem duplicar suas parcelas.
 - O extrato do cartão aceita somente três naturezas: compra, estorno e cashback. Estorno e cashback são créditos únicos, sem categoria, parcelamento ou recorrência; reduzem a fatura e o limite comprometido e aparecem como receita apenas no relatório por competência.
@@ -341,3 +343,12 @@ Cashback, milhas, cartões adicionais, juros rotativos, parcelamento de fatura, 
 
 - A conclusão da simulação indica qual estratégia tem maior benefício nominal estimado e a diferença em centavos. O benefício de reduzir prazo é a economia de juros em relação ao fluxo sem extra; o de reduzir prestação é a sua própria economia de juros mais os rendimentos líquidos do reinvestimento. Não se soma o principal investido. Benefícios iguais são exibidos como empate.
 - A conciliação de financiamentos é opcional por parcela. Um débito realizado da mesma moeda só pode ser usado uma vez; confirmar grava a data do extrato e o valor do débito mais a parte da amortização extra paga com FGTS. Valor diferente exige aceite expresso de quitação. O histórico sem vínculo, o saldo-base e o extrato não são modificados. A simulação compara os três cenários sem salvar.
+
+## Previsões e correções por pagamento — novembro/2026
+
+- Vínculo de financiamento com correção exige prévia e confirmação explícita. A prestação passa a ser o débito vinculado mais FGTS extra menos amortização extra; o extra e o FGTS não compõem a taxa de variação. Uma base zerada ou pagamento insuficiente é rejeitado.
+- A razão nova prestação/prestação anterior corrige, em centavos e arredondando meio centavo para cima, somente prestações posteriores em número e vencimento, ainda previstas e sem vínculo. Parcelas pagas e antigas ficam intactas. A operação é atômica, verifica a versão do contrato e o lançamento e mantém auditoria de antes/depois com RLS.
+- O saldo devedor, principal, juros, seguros e taxas informados pelo banco não são inferidos pela diferença do débito. A composição de pagamentos apresenta essa diferença separadamente; a revisão manual permanece disponível.
+- Transferências futuras e recorrentes para contas de investimento/previdência podem ser iniciadas pelo formulário de investimentos. Geram saída/entrada previstas, sem registrar rentabilidade ou aplicação efetiva em uma posição. Depois da realização, o vínculo com a posição continua disponível no extrato.
+- O simulador IRPF informa o limite elegível, espaço restante, contribuição adicional mínima para atingir o benefício máximo dentro do limite e economia de imposto nas deduções legais. O teto é 12% dos rendimentos tributáveis considerados, truncado em centavos. Se o imposto já for zero, não sugere aporte adicional. A estimativa depende de elegibilidade, contribuições à previdência oficial quando exigidas, dados do ano e projeções; VGBL não entra. Não significa recomendação de investimento ou restituição garantida.
+- O infográfico do Início agrega exatamente as linhas do relatório receitas/despesas, no mês e regime selecionados, por categoria, sem dupla contagem de subcategorias. Resultado = receitas menos despesas, inclusive quando negativo. Faltas de câmbio e falhas de carregamento são sinalizadas, sem inventar valores. Check-in e seu histórico permanecem disponíveis.

@@ -35,7 +35,7 @@ export type AccountMutationInput = {
 export async function listCurrentUserAccounts() {
   const { supabase, user } = await requireUser();
   const { data, error } = await supabase
-    .from("account_balances")
+    .from("account_forecast_balances")
     .select("id, user_id, name, type, context, currency, opening_balance_minor, opening_balance_date, archived_at, created_at, updated_at, current_balance_minor, projected_balance_minor")
     .eq("user_id", user.id)
     .order("archived_at", { ascending: true, nullsFirst: true })
@@ -126,7 +126,7 @@ export async function getCurrentUserAccountHub(id: string) {
     investmentLinksResult,
   ] = await Promise.all([
     supabase
-      .from("account_balances")
+      .from("account_forecast_balances")
       .select(
         "id, user_id, name, type, context, currency, opening_balance_minor, opening_balance_date, archived_at, created_at, updated_at, current_balance_minor, projected_balance_minor",
       )

@@ -71,6 +71,17 @@ function copyBalances(balances: Map<string, number>) {
   return Object.fromEntries(balances.entries());
 }
 
+/** Convert an inclusive current balance to the opening balance used by the timeline.
+ * Pass only persisted entries; virtual forecasts have not affected current balance.
+ */
+export function openingBalanceBeforeRegisteredDay(
+  currentBalanceMinor: number, accountId: string, day: string,
+  registeredEvents: readonly Pick<CashFlowForecastEventInput, "accountId" | "date" | "amountMinor">[],
+) {
+  return registeredEvents.reduce((balance, event) => event.accountId === accountId && event.date === day
+    ? assertMinorUnits(balance - event.amountMinor) : balance, assertMinorUnits(currentBalanceMinor));
+}
+
 /**
  * Builds the native-currency ledger for a forecast. Current balances are the
  * closed balances immediately before baselineDate; events on baselineDate are
