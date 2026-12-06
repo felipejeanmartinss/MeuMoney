@@ -4,7 +4,7 @@ import { requireUser } from "@/services/auth/server-auth";
 import { coerceMinorUnits } from "@/domain/money";
 import type { FinancingTransactionOption } from "@/types/financing";
 
-export async function getFinancingPaymentOptions(currency?: string) {
+export async function getFinancingPaymentOptions(currency?: string, existingTransactionId?: string | null) {
   const { supabase, user } = await requireUser();
   const accounts = await supabase.from("accounts").select("id,name,currency").eq("user_id", user.id);
   const currencies = new Map((accounts.data ?? []).map((row) => [row.id, row]));
@@ -26,15 +26,15 @@ export async function getFinancingPaymentOptions(currency?: string) {
     if (page.error || accounts.error) return { transactions: [], hasError: true };
     for (const row of page.data ?? []) {
       const account = currencies.get(row.account_id);
-      if (!used.has(row.id) && account && (!currency || currency === account.currency)) transactions.push({ ...row, amount_minor: coerceMinorUnits(row.amount_minor), currency: account.currency, account_name: account.name });
+      if ((!used.has(row.id) || row.id === existingTransactionId) && (!existingTransactionId || row.id === existingTransactionId) && account && (!currency || currency === account.currency)) transactions.push({ ...row, amount_minor: coerceMinorUnits(row.amount_minor), currency: account.currency, account_name: account.name });
     }
     if ((page.data?.length ?? 0) < 1000) break;
   }
   return { transactions, hasError: false };
 }
 
-export async function reconcileInstallment(args: Database["public"]["Functions"]["reconcile_financing_installment"]["Args"]) {
+export async function reconcileInstallment(args: Database["public"]["Functions"]["reconcile_financing_installment_v2"]["Args"]) {
   const { supabase } = await requireUser();
-  const { error } = await supabase.rpc("reconcile_financing_installment", args);
+  const { error } = await supabase.rpc("reconcile_financing_installment_v2", args);
   return !error;
 }

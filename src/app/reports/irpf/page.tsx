@@ -98,6 +98,18 @@ export default async function IrpfSimulatorPage({ searchParams }: {
         return <article key={regime} className={`rounded-xl border bg-white p-4 ${simulation.advantageous === regime ? "border-emerald-500" : "border-slate-200"}`}>
           <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">{regime === "complete" ? "Deduções legais" : "Desconto simplificado"}</h2>{simulation.advantageous === regime ? <span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800">Menor imposto estimado</span> : null}</div>
           <dl className="mt-3 grid gap-1 text-sm"><div className="flex justify-between"><dt>Rendimentos considerados</dt><dd>{money(simulation.incomeMinor)}</dd></div><div className="flex justify-between"><dt>Desconto</dt><dd>{money(result.deductionMinor)}</dd></div><div className="flex justify-between"><dt>Base estimada</dt><dd>{money(result.baseMinor)}</dd></div><div className="flex justify-between"><dt>Imposto após redução</dt><dd>{money(result.dueMinor)}</dd></div><div className="flex justify-between border-t pt-2 font-semibold"><dt>{result.settlementMinor < 0 ? "Imposto a pagar" : result.settlementMinor > 0 ? "Imposto a restituir" : "Imposto a pagar ou restituir"}</dt><dd className={result.settlementMinor < 0 ? "text-red-700" : result.settlementMinor > 0 ? "text-emerald-700" : ""}>{money(result.settlementMinor)}</dd></div></dl>
+          {regime === "complete" ? <div className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm">
+            <h3 className="font-semibold">Previdência elegível · PGBL</h3>
+            <dl className="mt-2 grid gap-1">
+              <div className="flex justify-between gap-3"><dt>Limite de 12%</dt><dd>{money(simulation.pensionLimitMinor)}</dd></div>
+              <div className="flex justify-between gap-3"><dt>Espaço restante até o limite</dt><dd>{money(simulation.pensionRoomMinor)}</dd></div>
+              <div className="flex justify-between gap-3 font-semibold"><dt>Aporte adicional para o maior benefício estimado</dt><dd>{money(simulation.additionalPensionForMaxBenefitMinor)}</dd></div>
+              <div className="flex justify-between gap-3"><dt>Redução adicional do imposto</dt><dd>{money(simulation.additionalPensionTaxSavingMinor)}</dd></div>
+              <div className="flex justify-between gap-3"><dt>Saldo após o aporte (positivo: restituição)</dt><dd>{money(simulation.settlementWithAdditionalPensionMinor)}</dd></div>
+            </dl>
+            <p className="mt-2 text-xs">Considera os rendimentos e as projeções acima, apenas contribuições elegíveis pagas por você e o modelo de deduções legais. Não altera lançamentos. Confirme a elegibilidade, inclusive a contribuição à previdência oficial, antes de aportar.</p>
+            <a className="mt-1 inline-block text-xs underline" href="https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/perguntas-frequentes/imposto-de-renda/dirpf/deducoes/despesa-de-previdencia-privada">Regra da Receita Federal</a>
+          </div> : null}
         </article>;
       })}
     </section> : null}

@@ -77,6 +77,7 @@ export default async function AccountDetailPage({
                 <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
                   Saldo atual
                 </p>
+                <p className="text-[10px] text-slate-400">Até hoje, inclusive previsões</p>
                 <p
                   className={`mt-0.5 text-xl font-black ${
                     result.balanceSummary.currentBalanceMinor < 0
@@ -94,6 +95,7 @@ export default async function AccountDetailPage({
                 <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
                   Saldo projetado
                 </p>
+                <p className="text-[10px] text-slate-400">Todos os lançamentos ativos</p>
                 <p
                   className={`mt-0.5 text-xl font-black ${
                     result.balanceSummary.projectedBalanceMinor < 0

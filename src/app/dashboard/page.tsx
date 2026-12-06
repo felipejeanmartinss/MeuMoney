@@ -3,9 +3,11 @@ import Link from "next/link";
 import { ExpenseDistribution } from "@/components/dashboard/expense-distribution";
 import { MetricCard } from "@/components/dashboard/metric-card";
 import { MonthlyEvolution } from "@/components/dashboard/monthly-evolution";
-import { CONTEXT_LABELS } from "@/domain/accounts";
+import { IncomeWaterfall } from "@/components/dashboard/income-waterfall";
+import { buildIncomeWaterfall } from "@/domain/income-waterfall";
+import { getCurrentUserIncomeExpenseMatrix } from "@/services/reports/financial-reports-service";
 import { currentReferenceMonth, referenceMonthSchema } from "@/domain/budgets";
-import { CURRENCY_LOCALES } from "@/domain/currencies";
+import { CURRENCY_LOCALES, SUPPORTED_CURRENCIES } from "@/domain/currencies";
 import { formatMoney } from "@/domain/money";
 import { RECURRENCE_FREQUENCY_LABELS } from "@/domain/recurring-transactions";
 import { getFinancialDashboard } from "@/services/reports/financial-dashboard-service";
@@ -53,6 +55,7 @@ export default async function DashboardPage({
     params.basis === "cash" ? "cash" : "competence";
   const data = await getFinancialDashboard(referenceMonth, basis);
   const preferredSection = data.currencies[0];
+  const matrices = await Promise.all(data.currencies.map(section => getCurrentUserIncomeExpenseMatrix({ startMonth: referenceMonth, endMonth: referenceMonth, currency: section.currency, basis, context: "all", sourceCurrencies: [...SUPPORTED_CURRENCIES] })));
   const today = currentIsoDate();
   const monthEnd = new Date(`${today.slice(0, 7)}-01T12:00:00Z`);
   monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1);
@@ -161,9 +164,10 @@ export default async function DashboardPage({
         </section>
       ) : null}
 
-      {data.currencies.map((section) => {
+      {data.currencies.map((section, index) => {
         const locale = CURRENCY_LOCALES[section.currency];
-        const month = section.selectedMonth;
+        const report = matrices[index];
+        const waterfall = buildIncomeWaterfall(report.matrix);
         return (
           <section key={section.currency} aria-labelledby="consolidated-dashboard" className="grid gap-4">
             <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -173,11 +177,10 @@ export default async function DashboardPage({
               </p>
             </header>
 
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              <MetricCard label="Saldo disponível" value={formatMoney(section.accountBalanceMinor, section.currency, locale)} helper={`${section.accounts.length} conta(s) ativa(s)`} tone={section.accountBalanceMinor < 0 ? "negative" : "neutral"} />
-              <MetricCard label="Receitas" value={formatMoney(month.income_amount_minor, section.currency, locale)} helper="Valores realizados no mês" tone="positive" />
-              <MetricCard label={basis === "cash" ? "Saídas de caixa" : "Despesas de consumo"} value={formatMoney(month.expense_amount_minor, section.currency, locale)} helper={basis === "cash" ? "Inclui pagamentos de fatura" : "Inclui parcelas por competência"} tone="negative" />
-              <MetricCard label="Resultado" value={formatMoney(month.result_amount_minor, section.currency, locale)} helper={`${basisLabels[basis]} do mês`} tone={month.result_amount_minor < 0 ? "negative" : "positive"} />
+            <div className="grid gap-3 sm:grid-cols-3">
+              <MetricCard label="Receitas" value={report.hasError ? "—" : formatMoney(waterfall.incomeMinor, section.currency, locale)} helper="Valores realizados no mês" tone="positive" />
+              <MetricCard label={basis === "cash" ? "Saídas de caixa" : "Despesas de consumo"} value={report.hasError ? "—" : formatMoney(waterfall.expenseMinor, section.currency, locale)} helper={basis === "cash" ? "Inclui pagamentos de fatura" : "Inclui parcelas por competência"} tone="negative" />
+              <MetricCard label="Resultado" value={report.hasError ? "—" : formatMoney(waterfall.resultMinor, section.currency, locale)} helper={`${basisLabels[basis]} do mês`} tone={waterfall.resultMinor < 0 ? "negative" : "positive"} />
             </div>
 
             {section === preferredSection ? (
@@ -195,25 +198,10 @@ export default async function DashboardPage({
               <ExpenseDistribution rows={section.categories} currency={section.currency} locale={locale} basis={basis} />
             </div>
 
-            <div className="grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
-              <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-                <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                  <div><h3 className="font-black text-slate-950">Contas</h3></div>
-                  <Link href="/accounts" className="text-sm font-bold text-emerald-700 hover:underline">Ver todas</Link>
-                </div>
-                {section.accounts.length ? (
-                  <div className="divide-y divide-slate-100">
-                    {section.accounts.slice(0, 5).map((account) => (
-                      <Link key={account.id} href={`/accounts/${account.id}`} className="flex items-center justify-between gap-4 px-5 py-3 hover:bg-emerald-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
-                        <div className="min-w-0"><p className="truncate font-bold text-slate-900">{account.name}</p><p className="text-xs text-slate-500">{CONTEXT_LABELS[account.context]}</p></div>
-                        <p className={`shrink-0 font-extrabold ${account.current_balance_minor < 0 ? "text-rose-700" : "text-slate-950"}`}>{formatMoney(account.current_balance_minor, section.currency, locale)}</p>
-                      </Link>
-                    ))}
-                  </div>
-                ) : <p className="p-5 text-sm text-slate-600">Nenhuma conta ativa.</p>}
-              </section>
+            <div className="grid gap-4">
 
-              <section className="grid gap-4">
+
+              <section className="grid gap-4 lg:grid-cols-2">
                 <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                   <div className="flex items-center justify-between gap-3"><h3 className="font-black text-slate-950">Próximas recorrências</h3><Link href="/recurring-transactions" className="text-sm font-bold text-emerald-700">Ver todas</Link></div>
                   {section.recurrences.length ? <div className="mt-3 divide-y divide-slate-100">{section.recurrences.slice(0, 3).map((row) => <div key={row.id} className="flex justify-between gap-3 py-2.5"><div className="min-w-0"><p className="truncate text-sm font-bold text-slate-900">{row.description}</p><p className="text-xs text-slate-500">{formatFinancialDate(row.next_occurrence)} · {RECURRENCE_FREQUENCY_LABELS[row.frequency]}</p></div><p className={`shrink-0 text-sm font-bold ${row.transaction_type === "income" ? "text-emerald-700" : "text-rose-700"}`}>{row.transaction_type === "income" ? "+" : "−"}{formatMoney(row.amount_minor, section.currency, locale)}</p></div>)}</div> : <p className="mt-3 text-sm text-slate-600">Nenhuma recorrência próxima.</p>}
@@ -225,6 +213,7 @@ export default async function DashboardPage({
               </section>
             </div>
 
+              {report.hasError ? <p role="alert">Não foi possível carregar o fluxo das receitas. Tente novamente.</p> : <div><IncomeWaterfall data={waterfall} currency={section.currency} month={referenceMonth} basis={basis} />{report.missingCurrencies.length > 0 && <p className="mt-2 text-sm text-amber-800">Valores sem conversão não incluídos: {report.missingCurrencies.join(", ")}.</p>}</div>}
           </section>
         );
       })}

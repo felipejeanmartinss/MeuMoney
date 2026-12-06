@@ -10,6 +10,7 @@ import {
 import {
   averageMonthlyExpenseMinor,
   buildCashFlowForecastTimeline,
+  openingBalanceBeforeRegisteredDay,
   residualVariableExpenseMinor,
   type CashFlowForecastEventInput,
   type CashFlowForecastEventKind,
@@ -832,7 +833,7 @@ export async function getCurrentUserCashFlowForecast(input: {
     conversionResult,
   ] = await Promise.all([
     supabase
-      .from("account_balances")
+      .from("account_forecast_balances")
       .select("id, name, currency, archived_at, current_balance_minor")
       .eq("user_id", user.id)
       .is("archived_at", null)
@@ -950,6 +951,15 @@ export async function getCurrentUserCashFlowForecast(input: {
     });
   }
 
+  // Current balances now include today; undo only today's persisted events
+  // before the timeline applies them. Virtual recurrences/invoices stay outside.
+  const baselineAccounts = accounts.map(account => ({
+    id: account.id,
+    name: account.name,
+    currentBalanceMinor: openingBalanceBeforeRegisteredDay(
+      coerceMinorUnits(account.current_balance_minor), account.id, today, events,
+    ),
+  }));
   const existingRecurrenceDates = new Map<string, Set<string>>();
   for (const transaction of allTransactions) {
     if (!transaction.recurring_transaction_id) continue;
@@ -1235,11 +1245,7 @@ export async function getCurrentUserCashFlowForecast(input: {
     baselineDate: today,
     startDate,
     endDate: input.endDate,
-    accounts: accounts.map((account) => ({
-      id: account.id,
-      name: account.name,
-      currentBalanceMinor: coerceMinorUnits(account.current_balance_minor),
-    })),
+    accounts: baselineAccounts,
     events,
   });
   const points: CashFlowForecastReportPoint[] = timeline.points.map((point) => {

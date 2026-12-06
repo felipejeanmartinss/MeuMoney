@@ -1476,6 +1476,10 @@ export type Database = {
       };
     };
     Views: {
+      account_forecast_balances: {
+        Row: AccountBalance;
+        Relationships: [];
+      };
       account_balances: {
         Row: AccountBalance;
         Relationships: [];
@@ -1875,7 +1879,7 @@ export type Database = {
         Args: { target_invoice_id: string };
         Returns: boolean;
       };
-      reconcile_financing_installment: {
+      reconcile_financing_installment_v2: {
         Args: { contract_id_in: string; entry_id_in: string; transaction_id_in: string; version_in: string; amount_in: number; date_in: string; account_in: string; accept_difference: boolean };
         Returns: undefined;
       };

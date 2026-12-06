@@ -96,7 +96,7 @@ export function RecurringTransferForm({ accounts, values }: { accounts: Account[
         className={`${inputClass(Boolean(state.fieldErrors?.notes))} min-h-20 py-2`}
         maxLength={1000} />
     </Field>
-    <FormMessage tone="info">A previsão gera uma transferência pendente com saída e entrada vinculadas; só afeta os saldos realizados após a confirmação.</FormMessage>
+    <FormMessage tone="info">Gere as previsões pelo período desejado em Recorrências. Elas entram no saldo projetado e, até hoje, no saldo atual. Ao conciliar, saída e entrada são confirmadas juntas. Para previdência, selecione uma conta de investimento como destino.</FormMessage>
     <SubmitButton pending={pending}>{values.id ? "Salvar transferência recorrente" : "Criar transferência recorrente"}</SubmitButton>
   </form>;
 }

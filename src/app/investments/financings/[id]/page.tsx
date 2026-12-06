@@ -55,8 +55,8 @@ export default async function FinancingDetailPage({
   const payments = report && !hasError ? financingPaymentReport(schedule, extraAmortizations) : null;
   const all = query.periodo === "todas";
   const visible = schedule.filter(e => all || e.due_date >= today.slice(0,7) + "-01").sort((a,b) => a.due_date.localeCompare(b.due_date));
-  const selected = installmentsTab && !hasError ? schedule.find(e => e.id === query.parcela && !e.linked_transaction_id) : undefined;
-  const options = selected ? await getFinancingPaymentOptions(contract.currency) : null;
+  const selected = installmentsTab && !hasError ? schedule.find(e => e.id === query.parcela) : undefined;
+  const options = selected ? await getFinancingPaymentOptions(contract.currency, selected.linked_transaction_id) : null;
   const simulationMethod = contract.amortization_system?.toLowerCase();
 
   return (
@@ -89,6 +89,8 @@ export default async function FinancingDetailPage({
       </section>}
       {selected && options && <div id="vinculo">{options.hasError ? <p role="alert">Não foi possível carregar os débitos.</p> : <FinancingPaymentPicker key={selected.id} contractId={id} entryId={selected.id} version={contract.updated_at}
         number={selected.installment_number} expected={(selected.payment_status === "paid" ? selected.paid_amount_minor : selected.total_amount_minor + (selected.extra_amortization_minor ?? 0)) - (selected.extra_fgts_minor ?? 0)}
+        totalMinor={selected.total_amount_minor} extraMinor={selected.extra_amortization_minor ?? 0} fgtsMinor={selected.extra_fgts_minor ?? 0} linkedTransactionId={selected.linked_transaction_id}
+        future={schedule.filter(e => e.installment_number > selected.installment_number && e.due_date > selected.due_date && e.payment_status !== "paid" && !e.linked_transaction_id).sort((a,b) => a.installment_number-b.installment_number).map(e => ({ totalMinor: e.total_amount_minor }))}
         currency={contract.currency} options={options.transactions} />}</div>}
       {report && <section className="grid gap-4" aria-label="Relatório do contrato">
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -206,7 +208,7 @@ export default async function FinancingDetailPage({
             <th className="p-2">{entry.installment_number}</th><td>{formatFinancialDate(entry.due_date)}</td><td>{formatMoney(entry.total_amount_minor,contract.currency)}</td>
             <td>{entry.payment_status === "paid" ? (entry.linked_transaction_id ? "Paga · vinculada" : "Paga · sem vínculo") : (entry.due_date < today ? "Vencida" : "A vencer")}</td>
             <td className="p-2">{entry.payment_status === "paid" && <p>{entry.payment_date && formatFinancialDate(entry.payment_date)} · {formatMoney(entry.paid_amount_minor,contract.currency)}</p>}
-            {!entry.linked_transaction_id && <Link className="text-emerald-700 underline" href={base + "?parcela=" + entry.id + (all ? "&periodo=todas" : "") + "#vinculo"}>Vincular pagamento</Link>}</td>
+            <Link className="text-emerald-700 underline" href={base + "?parcela=" + entry.id + (all ? "&periodo=todas" : "") + "#vinculo"}>{entry.linked_transaction_id ? "Atualizar prestação pelo pagamento" : "Vincular pagamento"}</Link></td>
           </tr>)}</tbody></table>
         {!visible.length && <p className="p-3">Nenhuma parcela neste período.</p>}
       </section>}
