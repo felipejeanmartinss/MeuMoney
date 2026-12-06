@@ -1,6 +1,13 @@
 import type { MonthlyReportMatrixRow } from "./financial-reports";
 import { assertMinorUnits } from "./money";
 
+/** Percentual de uma etapa sobre a receita que inicia a cascata. */
+export function incomeSharePercentage(amountMinor: number, incomeMinor: number) {
+  assertMinorUnits(amountMinor);
+  assertMinorUnits(incomeMinor);
+  return incomeMinor > 0 ? amountMinor / incomeMinor * 100 : null;
+}
+
 export function buildIncomeWaterfall(rows: readonly Pick<MonthlyReportMatrixRow, "section" | "groupLabel" | "categoryKey" | "categoryLabel" | "totalAmountMinor">[]) {
   let incomeMinor = 0;
   const categories = new Map<string, { key: string; label: string; amountMinor: number }>();
