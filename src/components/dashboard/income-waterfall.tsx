@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { buildIncomeWaterfall } from "@/domain/income-waterfall";
+import { incomeSharePercentage, type buildIncomeWaterfall } from "@/domain/income-waterfall";
 import { formatMoney } from "@/domain/money";
 
 export function IncomeWaterfall({ data, currency, month, basis }: {
@@ -16,14 +16,18 @@ export function IncomeWaterfall({ data, currency, month, basis }: {
       </nav>
     </header>
     {data.incomeMinor === 0 && data.expenseMinor === 0 ? <p className="text-sm text-slate-600">Sem movimentações neste mês.</p> : <ol className="grid gap-3">
-      {data.steps.map(row => <li key={row.key} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)_9rem] ${row.kind === "result" ? "border-t border-slate-200 pt-4 font-bold" : ""}`}>
-        <span className="text-sm">{row.label}</span>
+      {data.steps.map(row => {
+        const percentage = incomeSharePercentage(row.amountMinor, data.incomeMinor);
+        const percentageLabel = percentage === null ? "—" : `${percentage.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
+        return <li key={row.key} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)_9rem] ${row.kind === "result" ? "border-t border-slate-200 pt-4 font-bold" : ""}`}>
+        <span className="text-sm">{row.label}<span className="sr-only"> · {percentage === null ? "percentual indisponível sem receita" : `${percentageLabel} da receita total`}</span></span>
         <div aria-hidden="true" className="relative col-span-2 row-start-2 h-7 rounded bg-slate-50 sm:col-span-1 sm:col-start-2 sm:row-start-auto">
           <span className="absolute inset-y-0 border-l border-slate-300" style={{left:`${-minimum / width * 100}%`}} />
           <span className={`absolute inset-y-1 min-w-px rounded ${row.kind === "expense" ? (row.amountMinor >= 0 ? "bg-rose-400" : "bg-emerald-400") : row.amountMinor < 0 ? "bg-rose-700" : "bg-emerald-600"}`} style={{left:`${(Math.min(row.fromMinor,row.toMinor)-minimum)/width*100}%`,width:`${Math.abs(row.toMinor-row.fromMinor)/width*100}%`}} />
+          <span className="absolute inset-y-1 right-1 flex items-center rounded bg-white/90 px-1 text-xs font-semibold tabular-nums text-slate-800 shadow-sm">{percentageLabel}</span>
         </div>
         <span className="text-right text-sm tabular-nums">{row.kind === "expense" && row.amountMinor > 0 ? "− " : ""}{formatMoney(row.amountMinor,currency)}</span>
-      </li>)}
+      </li>})}
     </ol>}
     <footer className="mt-5 flex flex-wrap justify-center gap-4 text-xs text-slate-600"><span>Verde · receitas e resultado</span><span>Rosa · despesas</span><Link href={`/reports?report=income-expense&period=custom&basis=${basis}&startMonth=${month}&endMonth=${month}`} className="font-semibold text-emerald-700 underline">Abrir relatórios</Link></footer>
   </section>;

@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { buildIncomeWaterfall } from "../src/domain/income-waterfall";
+import { buildIncomeWaterfall, incomeSharePercentage } from "../src/domain/income-waterfall";
+
+it("uses the initial revenue as the percentage base for every step", () => {
+  expect(incomeSharePercentage(10000, 10000)).toBe(100);
+  expect(incomeSharePercentage(2500, 10000)).toBe(25);
+  expect(incomeSharePercentage(-1000, 10000)).toBe(-10);
+  expect(incomeSharePercentage(500, 0)).toBeNull();
+});
 
 it("groups expense leaves and preserves report totals including a deficit", () => {
   const base = { groupLabel: "Pessoal", categoryKey: "home", categoryLabel: "Moradia" };

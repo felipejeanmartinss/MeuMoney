@@ -13,6 +13,8 @@ it("renders exact amounts, regime navigation and the selected reporting period",
   expect(html).toContain("Déficit");
   expect(html).toContain("1.200,00");
   expect(html).toContain("200,00");
+  expect(html).toContain("120% da receita total");
+  expect(html).toContain("-20% da receita total");
   expect(html).toContain('aria-current="page"');
   expect(html).toContain("basis=competence");
   expect(html).toContain("period=custom");
