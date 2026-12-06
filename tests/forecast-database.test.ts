@@ -18,6 +18,7 @@ beforeAll(async()=>{
  await db.exec(sql("supabase/migrations/20261115225017_reconcile_financing_installment.sql"));
  await db.exec(sql("supabase/migrations/20261130003310_account_forecasts_reconciliation.sql"));
  await db.exec(sql("supabase/migrations/20261130003314_financing_payment_correction_preview.sql"));
+ await db.exec(sql("supabase/migrations/20261130010219_correct_existing_financing_payment_link.sql"));
 },60000);
 afterAll(async()=>{await db?.close();});
 beforeEach(async()=>{
@@ -38,6 +39,14 @@ afterEach(async()=>{await db.exec("reset role; rollback;");});
 const link=(accept=true)=>db.query(`select public.reconcile_financing_installment_v2($1,$2,$3,'2026-01-01',11000,'2026-11-05',$4,$5)`,[contract,installment,tx,account,accept]);
 
 describe("PostgreSQL financing correction",()=>{
+ it("corrects an old linked installment and does not compound the variation on repeat",async()=>{
+   await db.exec(`update financing_schedule_entries set linked_transaction_id='${tx}',payment_status='paid',paid_amount_minor=11000 where id='${installment}'`);
+   await link();
+   expect((await db.query<{total_amount_minor:number}>("select total_amount_minor from financing_schedule_entries order by installment_number")).rows.map(r=>Number(r.total_amount_minor))).toEqual([11000,9900,9000,9900]);
+   const version=(await db.query<{updated_at:Date}>("select updated_at from financing_contracts")).rows[0].updated_at;
+   await db.query("select public.reconcile_financing_installment_v2($1,$2,$3,$4,11000,'2026-11-05',$5,true)",[contract,installment,tx,version,account]);
+   expect((await db.query("select * from financing_payment_adjustments")).rows).toHaveLength(1);
+ });
  it("requires confirmation and rejects changes without modifying the flow",async()=>{
    await db.exec("savepoint rejected");
    await expect(link(false)).rejects.toThrow("confirm_difference");

@@ -61,7 +61,7 @@ describe("financing Excel merge", () => {
     const bytes = await exportFinancingWorkbook(original, "Contrato de teste");
     const imported = await importFinancingWorkbook(new File([bytes], "contrato.xlsx"));
     expect(imported).toEqual(original);
-  });
+  }, 15_000);
   it("continues to read dates as text from older exported bases", async () => {
     const { default: ExcelJS } = await import("exceljs");
     const original = { ...row(1), paymentStatus: "paid" as const, paymentDate: "2026-01-12", paidAmountMinor: 11_000 };

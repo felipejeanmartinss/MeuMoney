@@ -7,17 +7,18 @@ import { financingPaymentCorrection } from "@/domain/financing-payment-correctio
 import type { FinancingTransactionOption } from "@/types/financing";
 import { formatIsoDatePtBr } from "@/utils/dates";
 
-export function FinancingPaymentPicker({ contractId, entryId, version, number, expected, currency, options, totalMinor, extraMinor, fgtsMinor, future }: {
+export function FinancingPaymentPicker({ contractId, entryId, version, number, expected, currency, options, totalMinor, extraMinor, fgtsMinor, future, linkedTransactionId }: {
   contractId: string; entryId: string; version: string; number: number; expected: number; currency: string; options: FinancingTransactionOption[];
   totalMinor: number; extraMinor: number; fgtsMinor: number; future: { totalMinor: number }[];
+  linkedTransactionId?: string | null;
 }) {
   const [search, setSearch] = useState("");
-  const [id, setId] = useState("");
+  const [id, setId] = useState(linkedTransactionId ?? "");
   const choices = options.filter(t => [t.description, t.account_name, formatIsoDatePtBr(t.transaction_date), formatMoney(t.amount_minor,currency)].join(" ").toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
   const tx = choices.find(t => t.id === id);
   const correction = tx ? financingPaymentCorrection({ totalMinor, extraMinor, fgtsMinor, paymentMinor: tx.amount_minor, future }) : null;
   return <form action={confirmFinancingPayment} className="grid gap-3 rounded-xl border bg-white p-4">
-    <h2 className="font-bold">Vincular pagamento · parcela {number}</h2>
+    <h2 className="font-bold">{linkedTransactionId ? "Atualizar prestação pelo pagamento" : "Vincular pagamento"} · parcela {number}</h2>
     <p>Débito esperado em conta: {formatMoney(expected, currency)}</p>
     <label>Buscar por descrição, conta, data ou valor<input className="block w-full rounded-lg border p-2" value={search} onChange={e => {setSearch(e.target.value); setId("");}} /></label>
     <label>Débito realizado<select className="block w-full rounded-lg border p-2" value={id} onChange={e => setId(e.target.value)} required>

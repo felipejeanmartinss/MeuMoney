@@ -347,6 +347,7 @@ Cashback, milhas, cartões adicionais, juros rotativos, parcelamento de fatura, 
 ## Previsões e correções por pagamento — novembro/2026
 
 - Vínculo de financiamento com correção exige prévia e confirmação explícita. A prestação passa a ser o débito vinculado mais FGTS extra menos amortização extra; o extra e o FGTS não compõem a taxa de variação. Uma base zerada ou pagamento insuficiente é rejeitado.
+- Parcelas já vinculadas podem ter a prestação corrigida pelo mesmo lançamento, após confirmação. A operação nunca substitui o vínculo por outro débito e não reajusta novamente quando a prestação já coincide com o pagamento.
 - A razão nova prestação/prestação anterior corrige, em centavos e arredondando meio centavo para cima, somente prestações posteriores em número e vencimento, ainda previstas e sem vínculo. Parcelas pagas e antigas ficam intactas. A operação é atômica, verifica a versão do contrato e o lançamento e mantém auditoria de antes/depois com RLS.
 - O saldo devedor, principal, juros, seguros e taxas informados pelo banco não são inferidos pela diferença do débito. A composição de pagamentos apresenta essa diferença separadamente; a revisão manual permanece disponível.
 - Transferências futuras e recorrentes para contas de investimento/previdência podem ser iniciadas pelo formulário de investimentos. Geram saída/entrada previstas, sem registrar rentabilidade ou aplicação efetiva em uma posição. Depois da realização, o vínculo com a posição continua disponível no extrato.

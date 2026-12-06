@@ -183,8 +183,6 @@ export default async function DashboardPage({
               <MetricCard label="Resultado" value={report.hasError ? "—" : formatMoney(waterfall.resultMinor, section.currency, locale)} helper={`${basisLabels[basis]} do mês`} tone={waterfall.resultMinor < 0 ? "negative" : "positive"} />
             </div>
 
-              {report.hasError ? <p role="alert">Não foi possível carregar o fluxo das receitas. Tente novamente.</p> : <div><IncomeWaterfall data={waterfall} currency={section.currency} month={referenceMonth} basis={basis} />{report.missingCurrencies.length > 0 && <p className="mt-2 text-sm text-amber-800">Valores sem conversão não incluídos: {report.missingCurrencies.join(", ")}.</p>}</div>}
-
             {section === preferredSection ? (
       <section aria-labelledby="attention-title" className="rounded-xl border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -215,6 +213,7 @@ export default async function DashboardPage({
               </section>
             </div>
 
+              {report.hasError ? <p role="alert">Não foi possível carregar o fluxo das receitas. Tente novamente.</p> : <div><IncomeWaterfall data={waterfall} currency={section.currency} month={referenceMonth} basis={basis} />{report.missingCurrencies.length > 0 && <p className="mt-2 text-sm text-amber-800">Valores sem conversão não incluídos: {report.missingCurrencies.join(", ")}.</p>}</div>}
           </section>
         );
       })}
