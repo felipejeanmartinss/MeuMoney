@@ -2,6 +2,7 @@ import { z } from "zod";
 import { FINANCIAL_CONTEXTS } from "./accounts";
 import { SUPPORTED_CURRENCIES } from "./currencies";
 import { isValidIsoDate } from "./dates";
+import { currentIsoDate } from "../utils/dates";
 import { assertMinorUnits, parseMoneyInputToMinor } from "./money";
 import type {
   InvestmentCashFlowType,
@@ -399,7 +400,7 @@ export const investmentCashFlowFormSchema = z.object({
   }),
   amountMinor: positiveMoneyInput,
   quantity: optionalQuantityInput,
-  cashFlowDate: pastOrTodayDate,
+  cashFlowDate: z.string().refine(isValidIsoDate, "Informe uma data válida."),
   notes: z
     .string()
     .trim()
@@ -424,7 +425,7 @@ export const investmentAccountEntryFormSchema = z
       .max(180, "Use até 180 caracteres."),
     amountMinor: positiveMoneyInput,
     quantity: optionalQuantityInput,
-    transactionDate: pastOrTodayDate,
+    transactionDate: z.string().refine(isValidIsoDate, "Informe uma data válida."),
     notes: z
       .string()
       .trim()
@@ -436,6 +437,13 @@ export const investmentAccountEntryFormSchema = z
     newAssetName: z.string().trim().max(160).optional().default(""),
   })
   .superRefine((value, context) => {
+    if (value.transactionDate > currentIsoDate() &&
+      (value.eventType === "contribution" || value.eventType === "redemption")) {
+      context.addIssue({
+        code: "custom", path: ["transactionDate"],
+        message: "Apenas dividendos e outros rendimentos podem ser previstos para o futuro.",
+      });
+    }
     if (value.positionId !== "new") return;
     if (value.eventType !== "contribution") {
       context.addIssue({

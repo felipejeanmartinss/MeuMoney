@@ -1646,6 +1646,19 @@ export type Database = {
           };
         Returns: string;
       };
+      create_planned_investment_income: {
+        Args: {
+          target_account_id: string;
+          target_position_id: string;
+          target_event_type: InvestmentIncomeType;
+          target_description: string;
+          target_amount_minor: number;
+          target_quantity: string | null;
+          target_transaction_date: string;
+          target_notes?: string | null;
+        };
+        Returns: string;
+      };
       link_investment_transfer_entry: {
         Args: {
           target_account_id: string;
@@ -1862,6 +1875,10 @@ export type Database = {
       close_credit_card_invoice: {
         Args: { target_invoice_id: string };
         Returns: boolean;
+      };
+      set_credit_card_invoice_forecast_account: {
+        Args: { target_invoice_id: string; target_account_id: string };
+        Returns: string;
       };
       open_zero_credit_card_invoice: {
         Args: { target_card_id: string; target_reference_month: string };

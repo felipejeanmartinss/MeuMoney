@@ -38,6 +38,9 @@ const messages: Record<string, { text: string; error?: boolean }> = {
   "investment-recorded": {
     text: "Movimento de investimento registrado e vinculado à posição.",
   },
+  "investment-planned": {
+    text: "Rendimento previsto registrado no extrato e vinculado à posição. Confirme-o quando for recebido.",
+  },
   "investment-linked": {
     text: "Transferência vinculada à posição de investimento.",
   },

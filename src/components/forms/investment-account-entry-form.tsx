@@ -22,6 +22,7 @@ import type {
   InvestmentPositionSummary,
   SupportedCurrency,
 } from "@/types/database";
+import { currentIsoDate } from "@/utils/dates";
 import { Field, FormMessage, inputClass, SubmitButton } from "./form-controls";
 
 type InvestmentAccountOption = {
@@ -57,6 +58,7 @@ export function InvestmentAccountEntryForm({
     "contribution",
   );
   const [positionId, setPositionId] = useState("");
+  const [selectedDate, setSelectedDate] = useState(transactionDate);
   const [investmentClass, setInvestmentClass] =
     useState<InvestmentClass>("fixed_income");
   const account = accounts.find((item) => item.id === accountId);
@@ -281,15 +283,16 @@ export function InvestmentAccountEntryForm({
             name="transactionDate"
             type="date"
             defaultValue={transactionDate}
+            onChange={(event) => setSelectedDate(event.target.value)}
             required
           />
         </Field>
       </div>
 
       <div className={`${compact ? "rounded-md px-3 py-2 text-xs" : "rounded-xl px-4 py-3 text-sm"} border border-blue-200 bg-blue-50 text-blue-950`}>
-        Este movimento entra como <strong>{transactionType === "expense" ? "saída" : "entrada"}</strong> na
-        conta. A posição continua com avaliação manual; o vínculo registra o
-        histórico sem inventar preço, custo ou rentabilidade.
+        {selectedDate > currentIsoDate() && transactionType === "income" && eventType !== "redemption"
+          ? "Rendimento previsto: aparecerá no extrato e no saldo projetado; só entra no resultado realizado após a confirmação."
+          : <>Este movimento entra como <strong>{transactionType === "expense" ? "saída" : "entrada"}</strong> na conta. A posição continua com avaliação manual; o vínculo registra o histórico sem inventar preço, custo ou rentabilidade.</>}
       </div>
 
       <Field label="Observações" error={state.fieldErrors?.notes?.[0]} compact={compact}>

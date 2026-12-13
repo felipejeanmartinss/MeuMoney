@@ -23,6 +23,7 @@ import {
   payCurrentUserCreditCardInvoice,
   reverseCurrentUserCreditCardInvoicePayment,
   setCurrentUserCreditCardActive,
+  setCurrentUserCreditCardInvoiceForecastAccount,
   updateCurrentUserCreditCard,
   updateCurrentUserCreditCardInstallmentAmount,
   updateCurrentUserCreditCardPurchase,
@@ -207,6 +208,21 @@ export async function closeCreditCardInvoice(formData: FormData) {
       result.ok ? "invoice-closed" : "invoice-error"
     }`,
   );
+}
+
+export async function updateCreditCardInvoiceForecastAccount(formData: FormData) {
+  const cardId = creditCardIdSchema.safeParse(formData.get("cardId"));
+  const invoiceId = creditCardInvoiceIdSchema.safeParse(formData.get("invoiceId"));
+  const accountId = creditCardInvoiceIdSchema.safeParse(formData.get("accountId"));
+  if (!cardId.success || !invoiceId.success || !accountId.success) {
+    redirect("/credit-cards?message=invoice-error");
+  }
+  const result = await setCurrentUserCreditCardInvoiceForecastAccount(
+    invoiceId.data, accountId.data,
+  );
+  revalidateCardPaths(cardId.data);
+  revalidatePath(`/credit-cards/${cardId.data}/invoices/${invoiceId.data}`);
+  redirect(`/credit-cards/${cardId.data}/invoices/${invoiceId.data}?message=${result.ok ? "forecast-account-updated" : "forecast-account-error"}`);
 }
 
 export async function openZeroCreditCardInvoice(formData: FormData) {

@@ -178,7 +178,7 @@ export default async function DashboardPage({
             </header>
 
             <div className="grid gap-3 sm:grid-cols-3">
-              <MetricCard label="Receitas" value={report.hasError ? "—" : formatMoney(waterfall.incomeMinor, section.currency, locale)} helper="Valores realizados no mês" tone="positive" />
+              <MetricCard label="Receitas" value={report.hasError ? "—" : formatMoney(waterfall.incomeMinor, section.currency, locale)} helper="Inclui lançamentos previstos" tone="positive" />
               <MetricCard label={basis === "cash" ? "Saídas de caixa" : "Despesas de consumo"} value={report.hasError ? "—" : formatMoney(waterfall.expenseMinor, section.currency, locale)} helper={basis === "cash" ? "Inclui pagamentos de fatura" : "Inclui parcelas por competência"} tone="negative" />
               <MetricCard label="Resultado" value={report.hasError ? "—" : formatMoney(waterfall.resultMinor, section.currency, locale)} helper={`${basisLabels[basis]} do mês`} tone={waterfall.resultMinor < 0 ? "negative" : "positive"} />
             </div>

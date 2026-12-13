@@ -589,6 +589,7 @@ export async function getCurrentUserCreditCardInvoice(
     purchasesResult,
     accountsResult,
     categoriesResult,
+    forecastResult,
   ] =
     await Promise.all([
       supabase
@@ -630,6 +631,17 @@ export async function getCurrentUserCreditCardInvoice(
         .eq("user_id", user.id)
         .is("archived_at", null)
         .order("name"),
+      supabase
+        .from("transactions")
+        .select("account_id, amount_minor")
+        .eq("user_id", user.id)
+        .eq("credit_card_invoice_id", invoiceId)
+        .eq("origin_type", "credit_card_invoice_payment")
+        .eq("status", "pending")
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
   return {
     card: cardResult.data,
@@ -638,15 +650,31 @@ export async function getCurrentUserCreditCardInvoice(
     purchases: purchasesResult.data ?? [],
     accounts: accountsResult.data ?? [],
     categories: categoriesResult.data ?? [],
+    forecast: forecastResult.data,
     hasError: Boolean(
       subscriptionError || cardResult.error ||
         invoiceResult.error ||
         installmentsResult.error ||
         purchasesResult.error ||
         accountsResult.error ||
-        categoriesResult.error,
+        categoriesResult.error ||
+        forecastResult.error,
     ),
   };
+}
+
+export async function setCurrentUserCreditCardInvoiceForecastAccount(
+  invoiceId: string,
+  accountId: string,
+) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("set_credit_card_invoice_forecast_account", {
+    target_invoice_id: invoiceId,
+    target_account_id: accountId,
+  });
+  return error
+    ? { ok: false as const, message: mutationErrorMessage(error) }
+    : { ok: true as const };
 }
 
 export async function closeCurrentUserCreditCardInvoice(invoiceId: string) {

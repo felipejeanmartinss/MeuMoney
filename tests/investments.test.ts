@@ -232,6 +232,27 @@ describe("investment rules", () => {
     expect(invalidNewPosition.success).toBe(false);
   });
 
+  it("allows future income in an investment account but not future capital movements", () => {
+    const futureDate = "2099-12-14";
+    const base = {
+      accountId: "5bca08ad-3663-4bf3-bec1-edceb86146d8",
+      positionId: "67528771-faa2-4ec0-b0f1-bbb90795c514",
+      eventType: "dividend",
+      description: "TRBL · dividendo previsto",
+      amountMinor: "4,40",
+      quantity: "",
+      transactionDate: futureDate,
+      notes: "",
+    };
+    const parsed = investmentAccountEntryFormSchema.safeParse(base);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.amountMinor).toBe(440);
+    expect(investmentAccountEntryFormSchema.safeParse({ ...base, eventType: "interest_on_capital" }).success).toBe(true);
+    expect(investmentAccountEntryFormSchema.safeParse({ ...base, eventType: "contribution" }).success).toBe(false);
+    expect(investmentAccountEntryFormSchema.safeParse({ ...base, eventType: "redemption" }).success).toBe(false);
+    expect(investmentAccountEntryFormSchema.safeParse({ ...base, positionId: "new" }).success).toBe(false);
+  });
+
   it("suggests investment events from transfer direction and description", () => {
     expect(inferInvestmentTransferEvent("inflow", "LTN 2029")).toBe(
       "contribution",
