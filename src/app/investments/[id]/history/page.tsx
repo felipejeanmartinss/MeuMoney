@@ -24,6 +24,7 @@ export const metadata = { title: "Histórico do investimento" };
 const messages: Record<string, { text: string; error?: boolean }> = {
   "flow-created": { text: "Movimento registrado e posição atualizada." },
   "flow-linked": { text: "Movimento e lançamento na conta de investimento registrados juntos." },
+  "flow-planned": { text: "Rendimento previsto no extrato e vinculado à posição. Confirme-o quando for recebido." },
   "flow-updated": { text: "Movimento, posição e lançamento vinculado atualizados juntos." },
   "flow-deleted": { text: "Movimento excluído e efeito na posição revertido." },
   "flow-delete-error": {
@@ -67,6 +68,7 @@ export default async function InvestmentHistoryPage({
 
   const position = positionResult.position;
   const feedback = query.message ? messages[query.message] : undefined;
+  const pendingTransactionIds = new Set(historyResult.pendingTransactionIds);
 
   return (
     <main className="mx-auto grid max-w-5xl gap-8 px-4 py-8 sm:px-6 sm:py-12">
@@ -147,6 +149,9 @@ export default async function InvestmentHistoryPage({
                       {cashFlow.cash_flow_type === "income" && cashFlow.income_type
                         ? INVESTMENT_INCOME_TYPE_LABELS[cashFlow.income_type]
                         : INVESTMENT_CASH_FLOW_LABELS[cashFlow.cash_flow_type]}
+                      {cashFlow.transaction_id && pendingTransactionIds.has(cashFlow.transaction_id)
+                        ? <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Previsto</span>
+                        : null}
                     </p>
                     <time
                       dateTime={cashFlow.cash_flow_date}

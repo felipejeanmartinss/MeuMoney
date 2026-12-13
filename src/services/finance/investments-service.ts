@@ -94,15 +94,17 @@ export async function listCurrentUserInvestmentPositions() {
       cash_flow_type: InvestmentCashFlowType;
       amount_minor: number;
       cash_flow_date: string;
+      transaction_id: string | null;
     }[] = [];
     const pageSize = 1_000;
     for (let start = 0; ; start += pageSize) {
       const page = await supabase
         .from("investment_cash_flows")
         .select(
-          "position_id, user_id, cash_flow_type, amount_minor, cash_flow_date",
+          "position_id, user_id, cash_flow_type, amount_minor, cash_flow_date, transaction_id",
         )
         .eq("user_id", user.id)
+        .lte("cash_flow_date", referenceDate)
         .order("cash_flow_date", { ascending: true })
         .order("id", { ascending: true })
         .range(start, start + pageSize - 1);
@@ -111,6 +113,18 @@ export async function listCurrentUserInvestmentPositions() {
       if ((page.data?.length ?? 0) < pageSize) {
         return { data: rows, error: null };
       }
+    }
+  })();
+  const pendingIncomePromise = (async () => {
+    const ids: string[] = [];
+    const pageSize = 1_000;
+    for (let start = 0; ; start += pageSize) {
+      const page = await supabase.from("transactions").select("id")
+        .eq("user_id", user.id).eq("origin_type", "investment")
+        .eq("status", "pending").order("id").range(start, start + pageSize - 1);
+      if (page.error) return { ids, error: page.error };
+      ids.push(...(page.data ?? []).map((row) => row.id));
+      if ((page.data?.length ?? 0) < pageSize) return { ids, error: null };
     }
   })();
   const snapshotsPromise = (async () => {
@@ -137,7 +151,7 @@ export async function listCurrentUserInvestmentPositions() {
       }
     }
   })();
-  const [positionsResult, cashFlowsResult, snapshotsResult, inceptionResult] = await Promise.all([
+  const [positionsResult, cashFlowsResult, snapshotsResult, inceptionResult, pendingIncomeResult] = await Promise.all([
     supabase
       .from("investment_position_summary")
       .select(
@@ -150,12 +164,14 @@ export async function listCurrentUserInvestmentPositions() {
     cashFlowsPromise,
     snapshotsPromise,
     supabase.from("investment_positions").select("id, initial_position_date").eq("user_id", user.id),
+    pendingIncomePromise,
   ]);
+  const pendingIncomeIds = new Set(pendingIncomeResult.ids);
   const inceptionByPosition = new Map((inceptionResult.data ?? []).map((row) => [row.id, row.initial_position_date]));
 
   const cashFlows: InvestmentPerformanceCashFlow[] = (
     cashFlowsResult.data ?? []
-  ).map((cashFlow) => ({
+  ).filter((cashFlow) => !cashFlow.transaction_id || !pendingIncomeIds.has(cashFlow.transaction_id)).map((cashFlow) => ({
     positionId: cashFlow.position_id,
     userId: cashFlow.user_id,
     type: cashFlow.cash_flow_type,
@@ -282,7 +298,7 @@ export async function listCurrentUserInvestmentPositions() {
     performanceInputs,
     portfolioPerformance,
     hasError: Boolean(
-      positionsResult.error || cashFlowsResult.error || snapshotsResult.error || inceptionResult.error,
+      positionsResult.error || cashFlowsResult.error || snapshotsResult.error || inceptionResult.error || pendingIncomeResult.error,
     ),
   };
 }
@@ -318,7 +334,7 @@ export async function getCurrentUserInvestmentPosition(id: string) {
 
 export async function listCurrentUserInvestmentHistory(positionId: string) {
   const { supabase, user } = await requireUser();
-  const [snapshotsResult, cashFlowsResult] = await Promise.all([
+  const [snapshotsResult, cashFlowsResult, pendingResult] = await Promise.all([
     supabase
       .from("investment_position_snapshots")
       .select(
@@ -337,12 +353,15 @@ export async function listCurrentUserInvestmentHistory(positionId: string) {
       .eq("position_id", positionId)
       .order("cash_flow_date", { ascending: false })
       .order("created_at", { ascending: false }),
+    supabase.from("transactions").select("id").eq("user_id", user.id)
+      .eq("origin_type", "investment").eq("origin_id", positionId)
+      .eq("status", "pending").eq("is_active", true),
   ]);
-
   return {
     snapshots: snapshotsResult.data ?? [],
     cashFlows: cashFlowsResult.data ?? [],
-    hasError: Boolean(snapshotsResult.error || cashFlowsResult.error),
+    pendingTransactionIds: (pendingResult.data ?? []).map((row) => row.id),
+    hasError: Boolean(snapshotsResult.error || cashFlowsResult.error || pendingResult.error),
   };
 }
 
@@ -632,13 +651,14 @@ export async function getCurrentUserInvestmentCashFlow(id: string) {
   const { data, error } = await supabase.from("investment_cash_flows")
     .select("id,position_id,cash_flow_type,income_type,amount_minor,quantity,cash_flow_date,notes,transaction_id,source_transaction_id,source_transfer_id")
     .eq("id", id).eq("user_id", user.id).maybeSingle();
-  if (error || !data) return { cashFlow: data, sourceDescription: null, hasError: Boolean(error) };
+  if (error || !data) return { cashFlow: data, sourceDescription: null, isPlannedIncome: false, hasError: Boolean(error) };
   const sourceId = data.transaction_id ?? data.source_transaction_id;
   const source = sourceId ? await supabase.from("transactions")
-    .select("description").eq("id", sourceId).eq("user_id", user.id).maybeSingle() : null;
+    .select("description,status").eq("id", sourceId).eq("user_id", user.id).maybeSingle() : null;
   return {
     cashFlow: data,
     sourceDescription: source?.data?.description ?? null,
+    isPlannedIncome: data.cash_flow_type === "income" && source?.data?.status === "pending",
     hasError: Boolean(source?.error || (sourceId && !source?.data)),
   };
 }
@@ -707,8 +727,23 @@ export async function createCurrentUserInvestmentAccountEntry(
   input: InvestmentAccountEntryMutationInput,
 ) {
   const { supabase } = await requireUser();
-  const { data, error } = await supabase.rpc(
-    "create_investment_account_entry",
+  const isPlannedIncome = input.transactionDate > currentIsoDate();
+  if (isPlannedIncome && (input.newPosition || !input.positionId ||
+    input.eventType === "contribution" || input.eventType === "redemption")) {
+    return { ok: false as const, message: "Para uma data futura, selecione um rendimento e uma posição existente." };
+  }
+  const { data, error } = isPlannedIncome
+    ? await supabase.rpc("create_planned_investment_income", {
+        target_account_id: input.accountId,
+        target_position_id: input.positionId!,
+        target_event_type: input.eventType as InvestmentIncomeType,
+        target_description: input.description,
+        target_amount_minor: input.amountMinor,
+        target_quantity: input.quantity,
+        target_transaction_date: input.transactionDate,
+        target_notes: input.notes,
+      })
+    : await supabase.rpc("create_investment_account_entry",
     {
       target_account_id: input.accountId,
       target_position_id: input.positionId,
@@ -724,8 +759,7 @@ export async function createCurrentUserInvestmentAccountEntry(
         input.newPosition?.investmentClass ?? null,
       target_new_investment_type: input.newPosition?.investmentType ?? null,
       target_new_asset_name: input.newPosition?.assetName ?? null,
-    },
-  );
+    });
 
   const message = error?.message?.toLowerCase() ?? "";
   if (message.includes("investment_account_mismatch")) {

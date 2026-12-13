@@ -62,24 +62,24 @@ export default async function IrpfSimulatorPage({ searchParams }: {
         <div><h2 className="font-semibold">Fluxo mensal</h2><p className="text-xs text-slate-500">Valores em R$ · estimativas não criam lançamentos</p></div>
         {currentMonth <= "2026-12" ? <button type="submit" className="min-h-10 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800">Salvar estimativas</button> : null}
       </div>
-      <div className="overflow-x-auto"><table className="w-full min-w-[1580px] text-right text-sm tabular-nums">
+      <div className="overflow-x-auto"><table className="w-full min-w-[960px] table-fixed text-right text-[11px] tabular-nums">
         <thead className="bg-slate-50 text-xs text-slate-600"><tr>
-          <th scope="col" className="sticky left-0 z-10 min-w-48 bg-slate-50 px-3 py-2 text-left">Item</th>
-          {months.map((month) => <th scope="col" key={month.month} className={`min-w-28 px-2 py-2 text-center capitalize ${month.month === currentMonth ? "bg-emerald-50 text-emerald-900" : ""}`}>
+          <th scope="col" className="sticky left-0 z-10 w-[12%] bg-slate-50 px-2 py-1.5 text-left">Item</th>
+          {months.map((month) => <th scope="col" key={month.month} className={`w-[6.6%] px-0.5 py-1.5 text-center capitalize ${month.month === currentMonth ? "bg-emerald-50 text-emerald-900" : ""}`}>
             {monthLabel(month.month)}{month.month >= currentMonth && month.month <= "2026-12" ? <span className="block text-[10px] font-normal normal-case">Estimativa</span> : null}
           </th>)}
-          <th scope="col" className="min-w-32 px-3 py-2">Total</th>
+          <th scope="col" className="w-[8.8%] px-1 py-1.5">Total</th>
         </tr></thead>
         <tbody className="divide-y divide-slate-100">{fields.map(({ key, label }) => <tr key={key}>
-          <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-2 text-left font-medium">{label}</th>
+          <th scope="row" className="sticky left-0 z-10 bg-white px-2 py-1.5 text-left font-medium">{label}</th>
           {months.map((month, index) => {
             const actual = actualMonths[index][key];
             const forecast = projectedByMonth.get(month.month)?.[key];
             const editable = month.month >= currentMonth && month.month <= "2026-12";
-            return <td key={month.month} className={`px-1.5 py-1.5 ${editable ? "bg-emerald-50/40" : ""}`}>
+            return <td key={month.month} className={`px-0.5 py-1 ${editable ? "bg-emerald-50/40" : ""}`}>
               {editable ? <><input
                 aria-label={`${label}, ${monthLabel(month.month)} de 2026, total estimado em reais`}
-                className="h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-right text-xs tabular-nums focus:border-emerald-700"
+                className="h-7 w-full rounded-md border border-slate-200 bg-white px-1 text-right text-[11px] tabular-nums focus:border-emerald-700"
                 name={`${month.month}.${key}`} inputMode="decimal"
                 defaultValue={forecast === null || forecast === undefined ? "" : minorUnitsToInput(forecast)}
                 placeholder={cellAmount(actual)}
@@ -87,7 +87,7 @@ export default async function IrpfSimulatorPage({ searchParams }: {
                 : cellAmount(actual)}
             </td>;
           })}
-          <td className="bg-slate-50 px-3 py-2 font-semibold">{cellAmount(months.reduce((sum, month) => sum + month[key], 0))}</td>
+          <td className="bg-slate-50 px-1 py-1.5 font-semibold">{cellAmount(months.reduce((sum, month) => sum + month[key], 0))}</td>
         </tr>)}</tbody>
       </table></div>
     </form>

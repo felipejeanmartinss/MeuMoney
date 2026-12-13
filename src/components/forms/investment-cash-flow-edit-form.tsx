@@ -8,7 +8,7 @@ import { Field, FormMessage, inputClass, SubmitButton } from "./form-controls";
 
 const initialState: InvestmentFormState = { status: "idle" };
 
-export function InvestmentCashFlowEditForm({ flow, sourceDescription, maxDate }: {
+export function InvestmentCashFlowEditForm({ flow, sourceDescription, maxDate, isPlannedIncome }: {
   flow: {
     id: string;
     position_id: string;
@@ -20,6 +20,7 @@ export function InvestmentCashFlowEditForm({ flow, sourceDescription, maxDate }:
   };
   sourceDescription: string | null;
   maxDate: string;
+  isPlannedIncome: boolean;
 }) {
   const [state, action, pending] = useActionState(updateInvestmentCashFlow, initialState);
   return <form action={action} className="grid gap-3">
@@ -39,12 +40,12 @@ export function InvestmentCashFlowEditForm({ flow, sourceDescription, maxDate }:
       </Field>
     </div>
     <Field label="Data" error={state.fieldErrors?.cashFlowDate?.[0]}>
-      <input name="cashFlowDate" type="date" defaultValue={flow.cash_flow_date} max={maxDate} required className={inputClass(Boolean(state.fieldErrors?.cashFlowDate))} />
+      <input name="cashFlowDate" type="date" defaultValue={flow.cash_flow_date} max={isPlannedIncome ? undefined : maxDate} required className={inputClass(Boolean(state.fieldErrors?.cashFlowDate))} />
     </Field>
     <Field label="Observações" error={state.fieldErrors?.notes?.[0]}>
       <textarea name="notes" defaultValue={flow.notes ?? ""} maxLength={1000} rows={2} className={inputClass(Boolean(state.fieldErrors?.notes))} />
     </Field>
-    <p className="text-xs text-slate-600">O movimento, a posição e o lançamento vinculado serão atualizados juntos. Movimentos posteriores podem impedir a alteração se o saldo ficar incompatível.</p>
+    <p className="text-xs text-slate-600">{isPlannedIncome ? "A previsão e seu lançamento vinculado serão atualizados juntos. Ela não altera o rendimento realizado até a confirmação." : "O movimento, a posição e o lançamento vinculado serão atualizados juntos. Movimentos posteriores podem impedir a alteração se o saldo ficar incompatível."}</p>
     <SubmitButton pending={pending}>Salvar movimento</SubmitButton>
   </form>;
 }

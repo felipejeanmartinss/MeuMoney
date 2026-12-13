@@ -24,15 +24,26 @@ export async function getInvestmentBenchmarks(input: { selection: string; from: 
     }
   }
   async function flows() {
-    const rows: { position_id: string; cash_flow_date: string; amount_minor: number; cash_flow_type: string }[] = [];
+    const rows: { position_id: string; cash_flow_date: string; amount_minor: number; cash_flow_type: string; transaction_id: string | null }[] = [];
     if (!ids.length) return { rows, error: null };
     for (let offset = 0; ; offset += 1000) {
-      const page = await supabase.from("investment_cash_flows").select("position_id,cash_flow_date,amount_minor,cash_flow_type")
+      const page = await supabase.from("investment_cash_flows").select("position_id,cash_flow_date,amount_minor,cash_flow_type,transaction_id")
         .eq("user_id", user.id).in("position_id", ids)
         .order("cash_flow_date").order("id").range(offset, offset + 999);
       if (page.error) return { rows, error: page.error };
       rows.push(...page.data);
       if (page.data.length < 1000) return { rows, error: null };
+    }
+  }
+  async function pendingIncomeIds() {
+    const ids: string[] = [];
+    for (let offset = 0; ; offset += 1000) {
+      const page = await supabase.from("transactions").select("id")
+        .eq("user_id", user.id).eq("origin_type", "investment")
+        .eq("status", "pending").order("id").range(offset, offset + 999);
+      if (page.error) return { ids, error: page.error };
+      ids.push(...(page.data ?? []).map((row) => row.id));
+      if ((page.data?.length ?? 0) < 1000) return { ids, error: null };
     }
   }
   async function benchmarks() {
@@ -45,15 +56,16 @@ export async function getInvestmentBenchmarks(input: { selection: string; from: 
       if (page.data.length < 1000) return { rows, error: null };
     }
   }
-  const [history, cash, references] = await Promise.all([snapshots(), flows(), benchmarks()]);
+  const [history, cash, references, pending] = await Promise.all([snapshots(), flows(), benchmarks(), pendingIncomeIds()]);
+  const pendingIds = new Set(pending.ids);
   return { positions,
     hasPositionError: Boolean(positionResult.error),
-    hasHistoryError: Boolean(history.error || cash.error),
+    hasHistoryError: Boolean(history.error || cash.error || pending.error),
     hasReferenceError: Boolean(references.error),
-    hasError: Boolean(positionResult.error || history.error || cash.error || references.error),
+    hasError: Boolean(positionResult.error || history.error || cash.error || references.error || pending.error),
     latestSync: references.rows.map((row) => row.synced_at).sort().at(-1) ?? null,
     result: compareInvestmentBenchmarks({ months, positions: selected.map((row) => ({ id: row.id, name: row.asset_name, historyIsComplete: row.history_is_complete, currency: row.currency })),
       snapshots: [...history.rows.map((row) => ({ positionId: row.position_id, date: row.position_date, valueMinor: coerceMinorUnits(row.current_value_minor) })),
         ...selected.map((row) => ({ positionId: row.id, date: row.position_date, valueMinor: coerceMinorUnits(row.current_value_minor) }))],
-      flows: cash.rows.map((row) => ({ positionId: row.position_id, date: row.cash_flow_date, amountMinor: coerceMinorUnits(row.amount_minor), type: row.cash_flow_type })), benchmarks: references.rows }) };
+      flows: cash.rows.filter((row) => !row.transaction_id || !pendingIds.has(row.transaction_id)).map((row) => ({ positionId: row.position_id, date: row.cash_flow_date, amountMinor: coerceMinorUnits(row.amount_minor), type: row.cash_flow_type })), benchmarks: references.rows }) };
 }

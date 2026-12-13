@@ -121,6 +121,7 @@ export async function getCurrentUserAccountHub(id: string) {
     transfersResult,
     accountsResult,
     creditCardsResult,
+    cardInvoicesResult,
     categoriesResult,
     categoryGroupsResult,
     investmentLinksResult,
@@ -151,6 +152,10 @@ export async function getCurrentUserAccountHub(id: string) {
       .select("id, name")
       .eq("user_id", user.id),
     supabase
+      .from("credit_card_invoices")
+      .select("id, credit_card_id")
+      .eq("user_id", user.id),
+    supabase
       .from("categories")
       .select(
         "id, user_id, group_id, parent_id, name, kind, context, is_system, archived_at, created_at, updated_at",
@@ -179,6 +184,9 @@ export async function getCurrentUserAccountHub(id: string) {
   );
   const creditCardById = new Map(
     (creditCardsResult.data ?? []).map((card) => [card.id, card.name]),
+  );
+  const cardInvoiceById = new Map(
+    (cardInvoicesResult.data ?? []).map((invoice) => [invoice.id, invoice.credit_card_id]),
   );
   const investmentLinkByTransfer = new Map(
     (investmentLinksResult.data ?? []).flatMap((flow) =>
@@ -232,9 +240,13 @@ export async function getCurrentUserAccountHub(id: string) {
             : transaction.origin_type === "system"
               ? `/transactions/${transaction.id}/edit-occurrence`
               : transaction.origin_type === "credit_card_invoice_payment"
-                ? `/transactions/${transaction.id}/edit-date`
+              ? transaction.status === "pending" && transaction.credit_card_invoice_id &&
+                  cardInvoiceById.has(transaction.credit_card_invoice_id)
+                ? `/credit-cards/${cardInvoiceById.get(transaction.credit_card_invoice_id)}/invoices/${transaction.credit_card_invoice_id}`
+                : `/transactions/${transaction.id}/edit-date`
             : null,
-        automaticDateOnly: transaction.origin_type === "credit_card_invoice_payment",
+        automaticDateOnly: transaction.origin_type === "credit_card_invoice_payment" &&
+          transaction.status !== "pending",
         canDelete:
           transaction.origin_type === "manual" ||
           transaction.origin_type === "system",
@@ -328,6 +340,7 @@ export async function getCurrentUserAccountHub(id: string) {
         transfersResult.error ||
         accountsResult.error ||
         creditCardsResult.error ||
+        cardInvoicesResult.error ||
         categoriesResult.error ||
         categoryGroupsResult.error ||
         investmentLinksResult.error,

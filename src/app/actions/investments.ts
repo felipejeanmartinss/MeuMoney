@@ -29,6 +29,7 @@ import {
 } from "@/services/finance/investments-service";
 import { accountIdSchema } from "@/domain/accounts";
 import { transactionIdSchema } from "@/domain/transactions";
+import { currentIsoDate } from "@/utils/dates";
 import type { InvestmentIncomeType } from "@/types/database";
 
 export type InvestmentFormState = {
@@ -170,6 +171,10 @@ export async function createInvestmentCashFlow(
     };
   }
   const accountId = String(formData.get("accountId") ?? "");
+  if (parsed.data.cashFlowDate > currentIsoDate() &&
+    (parsed.data.cashFlowType !== "income" || !accountId)) {
+    return { status: "error", fieldErrors: { cashFlowDate: ["Para uma data futura, selecione Renda e uma conta de investimento."] } };
+  }
   const parsedAccount = accountId ? accountIdSchema.safeParse(accountId) : null;
   if (parsedAccount && !parsedAccount.success) {
     return { status: "error", fieldErrors: { accountId: ["Selecione uma conta válida."] } };
@@ -208,7 +213,9 @@ export async function createInvestmentCashFlow(
     revalidatePath("/dashboard");
     revalidatePath("/reports");
   }
-  redirect(`/investments/${parsed.data.positionId}/history?message=${parsedAccount?.success ? "flow-linked" : "flow-created"}`);
+  redirect(`/investments/${parsed.data.positionId}/history?message=${parsedAccount?.success
+    ? parsed.data.cashFlowDate > currentIsoDate() ? "flow-planned" : "flow-linked"
+    : "flow-created"}`);
 }
 
 export async function updateInvestmentCashFlow(
@@ -395,10 +402,10 @@ export async function createInvestmentAccountEntry(
   revalidatePath("/reports");
   if (formData.get("returnAccountId") === parsed.data.accountId) {
     redirect(
-      `/accounts/${parsed.data.accountId}?tab=statement&page=1&message=investment-recorded#account-register`,
+      `/accounts/${parsed.data.accountId}?tab=statement&page=1&message=${parsed.data.transactionDate > currentIsoDate() ? "investment-planned" : "investment-recorded"}#account-register`,
     );
   }
-  redirect(`/accounts/${parsed.data.accountId}?message=investment-recorded`);
+  redirect(`/accounts/${parsed.data.accountId}?message=${parsed.data.transactionDate > currentIsoDate() ? "investment-planned" : "investment-recorded"}`);
 }
 
 export async function linkInvestmentTransferEntry(

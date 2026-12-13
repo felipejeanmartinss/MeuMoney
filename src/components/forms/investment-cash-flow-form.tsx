@@ -107,7 +107,7 @@ export function InvestmentCashFlowForm({
           name="cashFlowDate"
           type="date"
           defaultValue={maxDate}
-          max={maxDate}
+          max={cashFlowType === "income" && accountId ? undefined : maxDate}
           required
           aria-invalid={Boolean(state.fieldErrors?.cashFlowDate)}
         />
@@ -123,7 +123,11 @@ export function InvestmentCashFlowForm({
       </Field>
 
       <FormMessage tone="info">
-        {accountId ? "O lançamento e o vínculo à posição serão criados juntos; a conta e a posição devem ter a mesma moeda e contexto." : "Este movimento ficará apenas no histórico da posição, sem alterar o extrato."}
+        {cashFlowType === "income" && accountId
+          ? "Rendas futuras aparecerão como previstas no extrato e no histórico da posição. Não entram no resultado realizado até a confirmação."
+          : accountId
+            ? "O lançamento e o vínculo à posição serão criados juntos; a conta e a posição devem ter a mesma moeda e contexto."
+            : "Este movimento ficará apenas no histórico da posição, sem alterar o extrato."}
       </FormMessage>
       <SubmitButton pending={pending}>Registrar no histórico</SubmitButton>
     </form>

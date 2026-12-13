@@ -5,6 +5,7 @@ import {
   openZeroCreditCardInvoice,
   reverseCreditCardInvoicePayment,
   updateCreditCardInstallmentAmount,
+  updateCreditCardInvoiceForecastAccount,
 } from "@/app/actions/credit-cards";
 import { InvoicePaymentForm } from "@/components/forms/invoice-payment-form";
 import { CreditCardPurchaseForm } from "@/components/forms/credit-card-purchase-form";
@@ -32,6 +33,8 @@ const messages: Record<string, string> = {
   "invoice-error": "Não foi possível concluir a operação.",
   "entry-created": "Lançamento incluído na fatura.",
   "invoice-opened": "Fatura aberta. Você já pode incluir lançamentos na data correta.",
+  "forecast-account-updated": "Conta de pagamento da previsão atualizada.",
+  "forecast-account-error": "Não foi possível alterar a conta da previsão.",
 };
 
 export default async function CreditCardInvoicePage({
@@ -48,6 +51,7 @@ export default async function CreditCardInvoicePage({
     installments,
     purchases,
     accounts,
+    forecast,
     categories,
     hasError,
   } =
@@ -109,6 +113,48 @@ export default async function CreditCardInvoicePage({
         <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-800">
           Parte dos dados da fatura não pôde ser carregada.
         </p>
+      ) : null}
+
+      {canEditInvoice && invoice.total_amount > 0 ? (
+        <section className="rounded-2xl border bg-white p-4 shadow-sm" aria-label="Pagamento previsto da fatura">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="font-bold text-slate-950">Pagamento previsto</h2>
+              <p className="text-sm text-slate-600">
+                {formatMoney(invoice.total_amount, card.currency)} em {formatIsoDatePtBr(invoice.due_date)}.
+                {" "}O valor acompanha os lançamentos até o fechamento.
+              </p>
+            </div>
+            <form action={updateCreditCardInvoiceForecastAccount} className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="cardId" value={card.id} />
+              <input type="hidden" name="invoiceId" value={invoice.id} />
+              <label className="grid gap-1 text-xs font-semibold text-slate-600">
+                Conta de pagamento
+                <select
+                  name="accountId"
+                  required
+                  defaultValue={forecast?.account_id ?? card.linked_account_id ?? ""}
+                  className="min-h-10 min-w-48 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900"
+                >
+                  <option value="" disabled>Selecione uma conta</option>
+                  {paymentAccounts.map((account) => (
+                    <option key={account.id} value={account.id}>{account.name}</option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="submit"
+                disabled={paymentAccounts.length === 0}
+                className="min-h-10 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                Salvar conta
+              </button>
+            </form>
+          </div>
+          {!forecast ? <p className="mt-2 text-xs text-amber-700">
+            Selecione a conta para incluir esta previsão no extrato.
+          </p> : null}
+        </section>
       ) : null}
 
       {canEditInvoice ? (

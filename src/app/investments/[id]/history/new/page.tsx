@@ -48,7 +48,7 @@ export default async function NewInvestmentCashFlowPage({
           Registrar histórico de {position.asset_name}
         </h1>
         <p className="mt-2 text-slate-600">
-          Registre um aporte, resgate ou renda efetivamente ocorrido.
+          Registre aportes e resgates realizados ou programe dividendos e juros futuros em uma conta de investimento.
         </p>
       </div>
       <section className="rounded-xl border border-slate-200 bg-white p-4">
