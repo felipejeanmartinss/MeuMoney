@@ -23,6 +23,12 @@ const messages: Record<string, string> = {
   deleted: "Conta inativa e seu histórico foram excluídos definitivamente.",
 };
 
+function OverviewColumns({ cards = false }: { cards?: boolean }) {
+  // Cards have no update date; the issuer occupies both descriptive columns.
+  const widths = cards ? [26, 32, 15, 15, 12] : [26, 18, 14, 15, 15, 12];
+  return <colgroup>{widths.map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>;
+}
+
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(
     new Date(value),
@@ -147,7 +153,8 @@ function AccountGroup({
       ) : (
         <>
           <div className="hidden overflow-x-auto md:block">
-            <table className="min-w-[50rem] w-full border-collapse text-left text-sm">
+            <table className="min-w-[50rem] w-full table-fixed border-collapse text-left text-sm tabular-nums [overflow-wrap:anywhere] [&_td]:px-3">
+              <OverviewColumns />
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-3 py-2 font-bold">Conta</th>
@@ -351,7 +358,8 @@ function CardsGroup({
       ) : (
         <>
           <div className="hidden overflow-x-auto md:block">
-            <table className="min-w-[50rem] w-full border-collapse text-left text-sm">
+            <table className="min-w-[50rem] w-full table-fixed border-collapse text-left text-sm tabular-nums [overflow-wrap:anywhere]">
+              <OverviewColumns cards />
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Cartão</th><th className="px-3 py-2">Emissor</th><th className="px-3 py-2 text-right">Próxima fatura</th><th className="px-3 py-2 text-right">Comprometido</th><th className="px-3 py-2 text-right">Situação</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{cards.map((card) => <tr key={card.id} className="hover:bg-emerald-50/40"><td className="px-3 py-2"><Link href={`/credit-cards/${card.id}`} className="font-bold text-slate-950 hover:text-emerald-700">{card.name}</Link><p className="text-xs text-slate-500">final {card.last_four_digits}</p></td><td className="px-3 py-2 text-slate-600">{card.issuer}</td><td className="px-3 py-2 text-right font-semibold text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</td><td className="px-3 py-2 text-right font-semibold">{formatMoney(card.used_limit, card.currency)}</td><td className="px-3 py-2 text-right"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${card.is_active ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{card.is_active ? "Ativo" : "Inativo"}</span></td></tr>)}</tbody>
             </table>
