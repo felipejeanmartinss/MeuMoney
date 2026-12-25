@@ -211,15 +211,7 @@ function AccountGroup({
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex items-center justify-end gap-1">
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                            account.archived_at
-                              ? "bg-slate-100 text-slate-600"
-                              : "bg-emerald-100 text-emerald-800"
-                          }`}
-                        >
-                          {account.archived_at ? "Inativa" : "Ativa"}
-                        </span>
+                        {account.archived_at && <span className="rounded bg-slate-100 px-2 text-xs text-slate-600">Inativa</span>}
                         <AccountStatusAction account={account} />
                         {account.archived_at ? (
                           <Link
@@ -253,9 +245,7 @@ function AccountGroup({
                       {CONTEXT_LABELS[account.context]}
                     </p>
                   </div>
-                  <span className="text-xs font-bold text-slate-500">
-                    {account.archived_at ? "Inativa" : "Ativa"}
-                  </span>
+                  {account.archived_at && <span className="text-xs text-slate-600">Inativa</span>}
                 </div>
                 <dl className="grid grid-cols-2 gap-2">
                   <div>
@@ -361,10 +351,10 @@ function CardsGroup({
             <table className="min-w-[50rem] w-full table-fixed border-collapse text-left text-sm tabular-nums [overflow-wrap:anywhere]">
               <OverviewColumns cards />
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Cartão</th><th className="px-3 py-2">Emissor</th><th className="px-3 py-2 text-right">Próxima fatura</th><th className="px-3 py-2 text-right">Comprometido</th><th className="px-3 py-2 text-right">Situação</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">{cards.map((card) => <tr key={card.id} className="hover:bg-emerald-50/40"><td className="px-3 py-2"><Link href={`/credit-cards/${card.id}`} className="font-bold text-slate-950 hover:text-emerald-700">{card.name}</Link><p className="text-xs text-slate-500">final {card.last_four_digits}</p></td><td className="px-3 py-2 text-slate-600">{card.issuer}</td><td className="px-3 py-2 text-right font-semibold text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</td><td className="px-3 py-2 text-right font-semibold">{formatMoney(card.used_limit, card.currency)}</td><td className="px-3 py-2 text-right"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${card.is_active ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{card.is_active ? "Ativo" : "Inativo"}</span></td></tr>)}</tbody>
+              <tbody className="divide-y divide-slate-100">{cards.map((card) => <tr key={card.id} className="hover:bg-emerald-50/40"><td className="px-3 py-2"><Link href={`/credit-cards/${card.id}`} className="font-bold text-slate-950 hover:text-emerald-700">{card.name}</Link><p className="text-xs text-slate-500">final {card.last_four_digits}</p></td><td className="px-3 py-2 text-slate-600">{card.issuer}</td><td className="px-3 py-2 text-right font-semibold text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</td><td className="px-3 py-2 text-right font-semibold">{formatMoney(card.used_limit, card.currency)}</td><td className="px-3 py-2 text-right">{!card.is_active && <span className="rounded bg-slate-100 px-2 text-xs">Inativo</span>}</td></tr>)}</tbody>
             </table>
           </div>
-          <div className="divide-y divide-slate-100 md:hidden">{cards.map((card) => <Link key={card.id} href={`/credit-cards/${card.id}`} className="block p-3 hover:bg-emerald-50/40"><div className="flex items-start justify-between gap-2"><div><p className="font-bold text-slate-950">{card.name}</p><p className="text-xs text-slate-500">{card.issuer} · final {card.last_four_digits}</p></div><span className="text-xs font-semibold text-slate-500">{card.is_active ? "Ativo" : "Inativo"}</span></div><div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs"><span>Próxima <strong className="text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</strong></span><span>Comprometido <strong>{formatMoney(card.used_limit, card.currency)}</strong></span></div></Link>)}</div>
+          <div className="divide-y divide-slate-100 md:hidden">{cards.map((card) => <Link key={card.id} href={`/credit-cards/${card.id}`} className="block p-3 hover:bg-emerald-50/40"><div className="flex items-start justify-between gap-2"><div><p className="font-bold text-slate-950">{card.name}</p><p className="text-xs text-slate-500">{card.issuer} · final {card.last_four_digits}</p></div>{!card.is_active && <span className="text-xs text-slate-600">Inativo</span>}</div><div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs"><span>Próxima <strong className="text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</strong></span><span>Comprometido <strong>{formatMoney(card.used_limit, card.currency)}</strong></span></div></Link>)}</div>
         </>
       )}
     </details>

@@ -168,6 +168,11 @@ export default async function DashboardPage({
         const locale = CURRENCY_LOCALES[section.currency];
         const report = matrices[index];
         const waterfall = buildIncomeWaterfall(report.matrix);
+        const ranking = (sectionType: "income" | "expense") => {
+          const totals = new Map<string, number>();
+          for (const row of report.matrix) if (row.section === sectionType) totals.set(row.categoryLabel, (totals.get(row.categoryLabel) ?? 0) + row.totalAmountMinor);
+          return [...totals].filter(([, value]) => value > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([label, value]) => ({ label, value: formatMoney(value, section.currency, locale) }));
+        };
         return (
           <section key={section.currency} aria-labelledby="consolidated-dashboard" className="grid gap-4">
             <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -178,8 +183,8 @@ export default async function DashboardPage({
             </header>
 
             <div className="grid gap-3 sm:grid-cols-3">
-              <MetricCard label="Receitas" value={report.hasError ? "—" : formatMoney(waterfall.incomeMinor, section.currency, locale)} helper="Inclui lançamentos previstos" tone="positive" />
-              <MetricCard label={basis === "cash" ? "Saídas de caixa" : "Despesas de consumo"} value={report.hasError ? "—" : formatMoney(waterfall.expenseMinor, section.currency, locale)} helper={basis === "cash" ? "Inclui pagamentos de fatura" : "Inclui parcelas por competência"} tone="negative" />
+              <MetricCard label="Receitas" value={report.hasError ? "—" : formatMoney(waterfall.incomeMinor, section.currency, locale)} ranking={report.hasError ? [] : ranking("income")} tone="positive" />
+              <MetricCard label={basis === "cash" ? "Saídas de caixa" : "Despesas de consumo"} value={report.hasError ? "—" : formatMoney(waterfall.expenseMinor, section.currency, locale)} ranking={report.hasError ? [] : ranking("expense")} tone="negative" />
               <MetricCard label="Resultado" value={report.hasError ? "—" : formatMoney(waterfall.resultMinor, section.currency, locale)} helper={`${basisLabels[basis]} do mês`} tone={waterfall.resultMinor < 0 ? "negative" : "positive"} />
             </div>
 

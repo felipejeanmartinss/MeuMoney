@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RegisterDetail } from "./register-detail";
 import {
   deleteTransaction,
   toggleAccountEntryReconciliation,
@@ -304,7 +305,7 @@ export function AccountRegister({
                   return (
                     <tr
                       key={`${entry.entryType}-${entry.id}`}
-                      className={`${entry.isActive ? "" : "opacity-55"} ${startsCurrentPeriod ? "border-t-4 border-t-slate-700" : "border-t border-t-slate-200"} hover:bg-emerald-50/40`}
+                      className={`relative [&_a]:relative [&_form]:relative [&_button:not([aria-haspopup])]:relative ${entry.isActive ? "" : "opacity-55"} ${startsCurrentPeriod ? "border-t-4 border-t-slate-700" : "border-t border-t-slate-200"} hover:bg-emerald-50/40`}
                     >
                       <td className="whitespace-nowrap px-2 py-1.5 font-medium text-slate-700">
                         {startsCurrentPeriod ? (
@@ -317,7 +318,7 @@ export function AccountRegister({
                       <td className="px-2 py-1.5">
                         <div className="flex min-w-0 items-center gap-2">
                           <p className="truncate font-semibold text-slate-950">
-                            {entry.description}
+                            <RegisterDetail entry={entry} currency={currency} />
                           </p>
                           {entry.status !== "completed" ? (
                             <span className="shrink-0 text-[0.65rem] font-bold uppercase text-amber-700">
@@ -467,7 +468,7 @@ export function AccountRegister({
               return (
                 <article
                   key={`${entry.entryType}-${entry.id}`}
-                  className={`grid gap-3 border-t px-4 py-4 ${startsCurrentPeriod ? "border-t-4 border-t-slate-700" : "border-t-slate-100"} ${entry.isActive ? "" : "opacity-55"}`}
+                  className={`relative grid gap-2 border-t px-3 py-2 [&_a]:relative [&_form]:relative [&_button:not([aria-haspopup])]:relative ${startsCurrentPeriod ? "border-t-4 border-t-slate-700" : "border-t-slate-100"} ${entry.isActive ? "" : "opacity-55"}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -475,7 +476,7 @@ export function AccountRegister({
                         {formatFinancialDate(entry.transactionDate)}
                       </p>
                       <h3 className="mt-1 truncate font-extrabold text-slate-950">
-                        {entry.description}
+                        <RegisterDetail entry={entry} currency={currency} />
                       </h3>
                       <p className="mt-1 truncate text-sm text-slate-500">
                         {entry.detail}

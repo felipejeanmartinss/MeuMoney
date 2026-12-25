@@ -28,17 +28,30 @@ export function MonthlyEvolution({
   locale: string;
   basis?: FinancialReportBasis;
 }) {
+  const peak = Math.max(1, ...rows.flatMap(r => [r.incomeAmountMinor, r.expenseAmountMinor]));
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="px-5 py-4">
         <h3 className="text-lg font-extrabold text-slate-950">
           Evolução em seis meses
         </h3>
-        <p className="mt-1 text-sm text-slate-600">
-          Receitas e {basis === "cash" ? "saídas de caixa" : "despesas por competência"}.
-        </p>
       </div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto px-3 pb-2">
+        <div className="grid min-w-[32rem] grid-flow-col auto-cols-fr text-center text-xs tabular-nums">
+          {rows.map(r => {
+            const expenseShare = r.incomeAmountMinor > 0 ? new Intl.NumberFormat(locale, {style:"percent", maximumFractionDigits:1}).format(r.expenseAmountMinor / r.incomeAmountMinor) : "—";
+            const tip = (label: string, value: number) => label + ": " + formatMoney(value, currency, locale);
+            return <div key={r.referenceMonth}>
+              <span>{shortMonth(r.referenceMonth)}</span>
+              <div className="flex h-24 items-end justify-center"><span title={tip("Receitas", r.incomeAmountMinor)} className="block w-1/3 rounded-t bg-emerald-600" style={{height:Math.max(0,r.incomeAmountMinor)/peak*100+"%"}} /></div>
+              <strong className="block bg-slate-50 py-1">{formatMoney(r.resultAmountMinor,currency,locale)}</strong>
+              <div className="flex h-24 justify-center"><span title={tip(basis === "cash" ? "Saídas de caixa" : "Despesas",r.expenseAmountMinor)} className="block w-1/3 rounded-b bg-rose-700" style={{height:Math.max(0,r.expenseAmountMinor)/peak*100+"%"}} /></div>
+              <span>{expenseShare} da receita</span>
+            </div>;
+          })}
+        </div>
+      </div>
+      <details className="overflow-x-auto"><summary className="cursor-pointer px-4 py-2 text-sm font-medium">Valores por mês</summary>
         <table className="w-full min-w-[560px] border-collapse text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500">
             <tr><th className="px-4 py-2 text-left">Mês</th><th className="px-4 py-2 text-right">Receitas</th><th className="px-4 py-2 text-right">Despesas</th><th className="px-4 py-2 text-right">Resultado</th></tr>
@@ -54,7 +67,7 @@ export function MonthlyEvolution({
             ))}
           </tbody>
         </table>
-      </div>
+      </details>
     </section>
   );
 }
