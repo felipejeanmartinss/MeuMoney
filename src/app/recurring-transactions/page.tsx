@@ -590,7 +590,10 @@ export default async function RecurringTransactionsPage({
       ) : null}
 
       {filtered.length > 0 ? (
-        <section className="overflow-visible rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section className="overflow-visible rounded-xl border border-slate-200 bg-white">
+          <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)_7rem_8rem_6rem_3rem] gap-2 border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-[0.68rem] font-bold uppercase tracking-wide text-slate-500 lg:grid">
+            <span>Recorrência</span><span>Conta</span><span>Frequência</span><span>Próxima</span><span className="text-right">Valor</span><span className="text-right">Situação</span><span className="sr-only">Ações</span>
+          </div>
           <div className="grid divide-y divide-slate-100">
             {filtered.map((recurrence) => {
               const account = accountById.get(recurrence.account_id);
@@ -598,46 +601,14 @@ export default async function RecurringTransactionsPage({
                 (account?.currency as SupportedCurrency | undefined) ?? "BRL";
               const state = recurrenceState(recurrence);
               return (
-                <article key={recurrence.id} className="grid gap-2 p-3 sm:grid-cols-[1fr_auto] sm:items-center">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="truncate font-extrabold text-slate-950">
-                        {recurrence.description}
-                      </h2>
-                      <p className="mt-1 text-sm text-slate-500">
-                        {account?.name ?? "Conta indisponível"} ·{" "}
-                        {RECURRENCE_FREQUENCY_LABELS[recurrence.frequency]} ·{" "}
-                        {recurrence.is_amount_fixed
-                          ? RECURRENCE_AMOUNT_MODE_LABELS.fixed
-                          : RECURRENCE_AMOUNT_MODE_LABELS.approximate}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-xs font-bold text-slate-500">
-                      {RECURRENCE_STATE_LABELS[state]}
-                    </span>
-                  </div>
-                  <div className="flex items-end justify-between gap-3">
-                    <div>
-                      <p
-                        className={`text-xl font-black ${
-                          recurrence.transaction_type === "income"
-                            ? "text-emerald-700"
-                            : "text-rose-700"
-                        }`}
-                      >
-                        {formatMoney(
-                          recurrence.amount_minor,
-                          currency,
-                          CURRENCY_LOCALES[currency],
-                        )}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Próxima em{" "}
-                        {formatFinancialDate(recurrence.next_occurrence)}
-                      </p>
-                    </div>
-                    <RecurrenceMenu id={recurrence.id} state={state} nextOccurrence={recurrence.next_occurrence} amountMinor={recurrence.amount_minor} />
-                  </div>
+                <article key={recurrence.id} className="grid gap-1.5 px-3 py-2 text-xs hover:bg-emerald-50/40 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)_7rem_8rem_6rem_3rem] lg:items-center lg:gap-2 lg:py-1">
+                  <h2 className="truncate text-sm font-semibold text-slate-950">{recurrence.description}</h2>
+                  <span className="truncate text-slate-600">{account?.name ?? "Conta indisponível"}</span>
+                  <span className="text-slate-600">{RECURRENCE_FREQUENCY_LABELS[recurrence.frequency]} · {recurrence.is_amount_fixed ? RECURRENCE_AMOUNT_MODE_LABELS.fixed : RECURRENCE_AMOUNT_MODE_LABELS.approximate}</span>
+                  <span className="tabular-nums text-slate-600">{formatFinancialDate(recurrence.next_occurrence)}</span>
+                  <strong className={`tabular-nums lg:text-right ${recurrence.transaction_type === "income" ? "text-emerald-700" : "text-rose-700"}`}>{formatMoney(recurrence.amount_minor, currency, CURRENCY_LOCALES[currency])}</strong>
+                  <span className="text-slate-500 lg:text-right">{RECURRENCE_STATE_LABELS[state]}</span>
+                  <RecurrenceMenu id={recurrence.id} state={state} nextOccurrence={recurrence.next_occurrence} amountMinor={recurrence.amount_minor} />
                 </article>
               );
             })}

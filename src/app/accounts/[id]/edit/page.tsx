@@ -1,3 +1,4 @@
+import { toggleAccountStatus } from "@/app/actions/accounts";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AccountForm } from "@/components/forms/account-form";
@@ -40,6 +41,7 @@ export default async function EditAccountPage({
           values={{
             id: account.id,
             name: account.name,
+            badgeText: account.badge_text,
             type: account.type,
             context: account.context,
             currency: account.currency,
@@ -51,6 +53,7 @@ export default async function EditAccountPage({
           }}
         />
       </section>
+      <form action={toggleAccountStatus} className="flex items-center justify-between rounded-xl border bg-white p-4"><span>Situação: {account.archived_at ? "inativa" : "ativa"}</span><input type="hidden" name="id" value={account.id} /><input type="hidden" name="archive" value={account.archived_at ? "false" : "true"} /><button className="rounded border px-3 py-2 text-sm font-semibold">{account.archived_at ? "Reativar conta" : "Inativar conta"}</button></form>
       {account.archived_at ? (
         <section
           id="delete-account"

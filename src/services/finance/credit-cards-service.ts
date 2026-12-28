@@ -16,6 +16,7 @@ import type { CreditCardTransferDestination } from "@/domain/transfers";
 
 export type CreditCardMutationInput = {
   name: string;
+  badgeText: string | null;
   issuer: string;
   brand: CreditCardBrand;
   lastFourDigits: string;
@@ -240,8 +241,10 @@ export async function listCurrentUserCreditCards() {
   const invoices = invoicesResult.data ?? [];
   const purchases = purchasesResult.data ?? [];
   const installments = installmentsResult.data ?? [];
+  const badges = await supabase.from("credit_cards").select("id, badge_text").eq("user_id", user.id);
+  const badgeById = new Map((badges.data ?? []).map((row) => [row.id, row.badge_text]));
   const cards = (cardsResult.data ?? []).map((card) =>
-    withCalculatedCommitment(card, purchases, installments, invoices),
+    withCalculatedCommitment({ ...card, badge_text: badgeById.get(card.id) ?? null }, purchases, installments, invoices),
   );
 
   return {
@@ -265,7 +268,8 @@ export async function getCurrentUserCreditCard(id: string) {
     .eq("id", id)
     .maybeSingle();
 
-  return { card: data, hasError: Boolean(error) };
+  const badge = await supabase.from("credit_cards").select("badge_text").eq("user_id", user.id).eq("id", id).maybeSingle();
+  return { card: data ? { ...data, badge_text: badge.data?.badge_text ?? null } : null, hasError: Boolean(error) };
 }
 
 export async function getCreditCardFormOptions(includeAccountId?: string) {
@@ -285,7 +289,7 @@ export async function createCurrentUserCreditCard(
   input: CreditCardMutationInput,
 ) {
   const { supabase, user } = await requireUser();
-  const { error } = await supabase.from("credit_cards").insert({
+  const cardValues = {
     user_id: user.id,
     name: input.name,
     issuer: input.issuer,
@@ -296,7 +300,11 @@ export async function createCurrentUserCreditCard(
     due_day: input.dueDay,
     currency: input.currency,
     linked_account_id: input.linkedAccountId,
-  });
+  };
+  let { error } = await supabase.from("credit_cards").insert({ ...cardValues, badge_text: input.badgeText });
+  if (input.badgeText === null && error?.message.includes("badge_text") && ["42703", "PGRST204"].includes(error.code)) {
+    ({ error } = await supabase.from("credit_cards").insert(cardValues));
+  }
   return error
     ? { ok: false as const, message: mutationErrorMessage(error) }
     : { ok: true as const };
@@ -307,9 +315,7 @@ export async function updateCurrentUserCreditCard(
   input: CreditCardMutationInput,
 ) {
   const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from("credit_cards")
-    .update({
+  const cardValues = {
       name: input.name,
       issuer: input.issuer,
       brand: input.brand,
@@ -319,11 +325,18 @@ export async function updateCurrentUserCreditCard(
       due_day: input.dueDay,
       currency: input.currency,
       linked_account_id: input.linkedAccountId,
-    })
+  };
+  let { data, error } = await supabase
+    .from("credit_cards")
+    .update({ ...cardValues, badge_text: input.badgeText })
     .eq("user_id", user.id)
     .eq("id", id)
     .select("id")
     .maybeSingle();
+  if (input.badgeText === null && error?.message.includes("badge_text") && ["42703", "PGRST204"].includes(error.code)) {
+    ({ data, error } = await supabase.from("credit_cards").update(cardValues)
+      .eq("user_id", user.id).eq("id", id).select("id").maybeSingle());
+  }
   return error || !data
     ? { ok: false as const, message: mutationErrorMessage(error) }
     : { ok: true as const };
@@ -412,10 +425,11 @@ export async function getCurrentUserCreditCardDetails(cardId: string) {
   const installments = installmentsResult.data ?? [];
   const invoices = invoicesResult.data ?? [];
   const horizon = lastVisibleSubscriptionMonth();
+  const badge = await supabase.from("credit_cards").select("badge_text").eq("user_id", user.id).eq("id", cardId).maybeSingle();
   return {
     card: cardResult.data
       ? withCalculatedCommitment(
-          cardResult.data,
+          { ...cardResult.data, badge_text: badge.data?.badge_text ?? null },
           purchases,
           installments,
           invoices,

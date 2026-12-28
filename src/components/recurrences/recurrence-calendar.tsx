@@ -97,7 +97,7 @@ export function RecurrenceCalendar({
       </div>
 
       {events.length ? (
-        <ol className="grid content-start gap-2 sm:grid-cols-2">
+        <ol className="content-start divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white">
           {events.map((event) => {
             const active = event.id === hoveredId;
             return (
@@ -108,31 +108,22 @@ export function RecurrenceCalendar({
                   onMouseLeave={() => setHoveredId(null)}
                   onFocus={() => setHoveredId(event.id)}
                   onBlur={() => setHoveredId(null)}
-                  className={`relative grid w-full grid-cols-[auto_1fr] gap-3 rounded-xl border p-3 text-left transition ${
+                  className={`relative grid w-full grid-cols-[0.5rem_3.5rem_minmax(0,1fr)_6.5rem] items-center gap-2 px-3 py-1.5 text-left text-xs transition lg:grid-cols-[0.5rem_4rem_minmax(0,1fr)_minmax(0,0.8fr)_7rem] ${
                     active
-                      ? `${EVENT_TONES[event.transactionType]} shadow-md`
-                      : "border-slate-200 bg-white hover:bg-slate-50"
+                      ? EVENT_TONES[event.transactionType]
+                      : "bg-white hover:bg-slate-50"
                   }`}
                 >
                   <span
-                    className={`mt-1 size-2.5 rounded-full ${EVENT_COLORS[event.transactionType]}`}
+                    className={`size-2 rounded-full ${EVENT_COLORS[event.transactionType]}`}
                   />
-                  <span className="min-w-0">
-                    <span className="block truncate font-bold text-slate-950">
-                      {event.description}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-slate-500">
-                      {event.date.slice(8, 10)}/{event.date.slice(5, 7)} · {event.accountName}
-                    </span>
-                    <span
-                      className={`mt-1 block text-sm font-extrabold ${
+                  <span className="tabular-nums text-slate-500">{event.date.slice(8, 10)}/{event.date.slice(5, 7)}</span>
+                  <span className="min-w-0 truncate font-semibold text-slate-950">{event.description}</span>
+                  <span className="hidden truncate text-slate-500 lg:block">{event.accountName}</span>
+                  <span className={`text-right font-semibold tabular-nums ${
                         event.transactionType === "income" ? "text-emerald-700"
                           : event.transactionType === "transfer" ? "text-blue-700" : "text-rose-700"
-                      }`}
-                    >
-                      {event.amountLabel}
-                    </span>
-                  </span>
+                      }`}>{event.amountLabel}</span>
                   {active ? (
                     <span className="absolute -top-8 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-white shadow-lg">
                       Destacado no dia {event.date.slice(8, 10)}

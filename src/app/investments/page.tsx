@@ -156,7 +156,7 @@ function InvestmentCompositionChart({
   );
 
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <article className="rounded-lg border border-slate-200 bg-white p-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-black text-slate-950">
           Composição da carteira
@@ -396,12 +396,12 @@ function PositionsView({
               (item) => item.currency === currency,
             );
             return (
-              <div
+          <div
                 key={currency}
-                className="grid gap-3 xl:grid-cols-[minmax(24rem,0.9fr)_minmax(0,1.6fr)]"
+                className="grid gap-2 xl:grid-cols-[minmax(24rem,0.9fr)_minmax(0,1.6fr)]"
               >
               <article
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                className="rounded-lg border border-slate-200 bg-white p-3"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -504,7 +504,7 @@ function PositionsView({
         return (
           <section
             key={`${group.currency}-${group.family}`}
-            className="overflow-visible rounded-xl border border-slate-200 bg-white shadow-sm"
+            className="overflow-visible rounded-lg border border-slate-200 bg-white"
           >
             <details open>
               <summary

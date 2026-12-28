@@ -39,6 +39,7 @@ export default async function EditCreditCardPage({
           values={{
             id: card.id,
             name: card.name,
+            badgeText: card.badge_text,
             issuer: card.issuer,
             brand: card.brand,
             lastFourDigits: card.last_four_digits,

@@ -29,6 +29,7 @@ type AccountOption = {
 type Values = {
   id?: string;
   name?: string;
+  badgeText?: string | null;
   issuer?: string;
   brand?: CreditCardBrand;
   lastFourDigits?: string;
@@ -78,6 +79,11 @@ export function CreditCardForm({
           />
         </Field>
       </div>
+
+      <Field label="Sigla do emissor" error={state.fieldErrors?.badgeText?.[0]}>
+        <input className={inputClass(Boolean(state.fieldErrors?.badgeText))} name="badgeText" defaultValue={values.badgeText ?? ""} placeholder="Ex.: NUB" maxLength={3} autoCapitalize="characters" />
+        <span className="text-xs font-normal text-slate-500">Até três letras ou números. Em branco, usamos a primeira letra do emissor.</span>
+      </Field>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Bandeira" error={state.fieldErrors?.brand?.[0]}>

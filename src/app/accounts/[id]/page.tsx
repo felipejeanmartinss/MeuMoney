@@ -1,3 +1,4 @@
+import { BankMark } from "@/components/accounts/bank-mark";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AccountRegister } from "@/components/accounts/account-register";
@@ -61,15 +62,15 @@ export default async function AccountDetailPage({
         >
           ← Voltar para Contas
         </Link>
-        <header className="mt-2 flex flex-col gap-3 rounded-2xl bg-slate-950 p-4 text-white sm:flex-row sm:items-center sm:justify-between">
+        <header className="mt-2 flex flex-col gap-3 rounded-xl bg-slate-950 px-3 py-2 text-white sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-emerald-300">
               {ACCOUNT_TYPE_LABELS[account.type]} ·{" "}
               {CONTEXT_LABELS[account.context]}
             </p>
-            <h1 className="mt-0.5 text-2xl font-black tracking-tight">
+            <div className="flex flex-wrap items-center gap-2"><h1 className="text-xl font-bold tracking-tight"><BankMark id={account.id} name={account.name} badgeText={account.badge_text} />
               {account.name}
-            </h1>
+            </h1><Link href={`/accounts/${account.id}/edit`} className="text-xs text-slate-300 underline hover:text-white">Editar conta</Link></div>
           </div>
           <div className="sm:text-right">
             <div className="grid grid-cols-2 gap-3">
@@ -79,7 +80,7 @@ export default async function AccountDetailPage({
                 </p>
                 <p className="text-[10px] text-slate-400">Até hoje, inclusive previsões</p>
                 <p
-                  className={`mt-0.5 text-xl font-black ${
+                  className={`mt-0.5 text-lg font-bold tabular-nums ${
                     result.balanceSummary.currentBalanceMinor < 0
                       ? "text-rose-300"
                       : "text-white"
@@ -97,7 +98,7 @@ export default async function AccountDetailPage({
                 </p>
                 <p className="text-[10px] text-slate-400">Todos os lançamentos ativos</p>
                 <p
-                  className={`mt-0.5 text-xl font-black ${
+                  className={`mt-0.5 text-lg font-bold tabular-nums ${
                     result.balanceSummary.projectedBalanceMinor < 0
                       ? "text-rose-300"
                       : "text-white"
@@ -110,12 +111,7 @@ export default async function AccountDetailPage({
                 </p>
               </div>
             </div>
-            <Link
-              href={`/accounts/${account.id}/edit`}
-              className="mt-1.5 inline-flex min-h-8 items-center rounded-lg border border-slate-600 px-2.5 text-xs font-bold hover:bg-slate-800"
-            >
-              Editar conta
-            </Link>
+
           </div>
         </header>
       </div>
