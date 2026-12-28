@@ -67,7 +67,8 @@ export default async function DashboardPage({
           .slice(0, 2)
           .map((invoice) => ({
             label: `${invoice.credit_card_name}: fatura vencida`,
-            detail: `Vencimento em ${formatFinancialDate(invoice.due_date)} · ${formatMoney(invoice.outstanding_amount_minor, invoice.currency, CURRENCY_LOCALES[invoice.currency])}`,
+            subtitle: `Venceu em ${formatFinancialDate(invoice.due_date)}`,
+            complement: formatMoney(invoice.outstanding_amount_minor, invoice.currency, CURRENCY_LOCALES[invoice.currency]),
             href: `/credit-cards/${invoice.credit_card_id}/invoices/${invoice.id}`,
             tone: "negative" as const,
           })),
@@ -76,7 +77,8 @@ export default async function DashboardPage({
           .slice(0, 2)
           .map((row) => ({
             label: `${row.category_name}: orçamento em ${Math.round(row.percentage_consumed ?? 0)}%`,
-            detail: "Revise o realizado e ajuste o planejamento se necessário.",
+            subtitle: "Limite perto de ser atingido",
+            complement: "Revisar realizado e planejamento",
             href: "/budgets",
             tone: "warning" as const,
           })),
@@ -85,7 +87,8 @@ export default async function DashboardPage({
           .slice(0, 1)
           .map((account) => ({
             label: `${account.name}: saldo projetado negativo`,
-            detail: `Projeção atual de ${formatMoney(account.projected_balance_minor, account.currency, CURRENCY_LOCALES[account.currency])}.`,
+            subtitle: "Previsão abaixo de zero",
+            complement: formatMoney(account.projected_balance_minor, account.currency, CURRENCY_LOCALES[account.currency]),
             href: `/accounts/${account.id}`,
             tone: "negative" as const,
           })),
@@ -94,13 +97,15 @@ export default async function DashboardPage({
           .slice(0, 2)
           .map((invoice) => ({
             label: `${invoice.credit_card_name}: fatura a pagar`,
-            detail: `Vence em ${formatFinancialDate(invoice.due_date)} · ${formatMoney(invoice.outstanding_amount_minor, invoice.currency, CURRENCY_LOCALES[invoice.currency])}`,
+            subtitle: `Vence em ${formatFinancialDate(invoice.due_date)}`,
+            complement: formatMoney(invoice.outstanding_amount_minor, invoice.currency, CURRENCY_LOCALES[invoice.currency]),
             href: `/credit-cards/${invoice.credit_card_id}/invoices/${invoice.id}`,
             tone: "warning" as const,
           })),
         ...preferredSection.recurrences.filter((recurrence) => attentionMonths.has(recurrence.next_occurrence.slice(0, 7))).slice(0, 1).map((recurrence) => ({
           label: `Próxima recorrência: ${recurrence.description}`,
-          detail: `${formatFinancialDate(recurrence.next_occurrence)} · ${formatMoney(recurrence.amount_minor, recurrence.currency, CURRENCY_LOCALES[recurrence.currency])}`,
+          subtitle: formatFinancialDate(recurrence.next_occurrence),
+          complement: formatMoney(recurrence.amount_minor, recurrence.currency, CURRENCY_LOCALES[recurrence.currency]),
           href: "/recurring-transactions",
           tone: "info" as const,
         })),
@@ -163,10 +168,20 @@ export default async function DashboardPage({
 
             {section === preferredSection ? (
       <section aria-labelledby="attention-title" className="rounded-xl border border-slate-200 bg-white p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="attention-title" className="text-base font-semibold text-slate-950">Sua atenção · {formatReferenceMonth(referenceMonth)}{includeNextMonth ? " e próximo mês" : ""}</h2>
-        </div>
-        {attentionItems.length ? <ol className="mt-2 grid gap-1.5 border-l-2 border-amber-200 pl-3">{attentionItems.map((item) => <li key={`${item.href}:${item.label}`} className="relative"><span aria-hidden="true" className={`absolute -left-[1.08rem] top-3 size-2 rotate-45 rounded-[1px] ${item.tone === "negative" ? "bg-rose-500" : item.tone === "warning" ? "bg-amber-500" : "bg-slate-400"}`} /><Link href={item.href} className={`flex flex-wrap items-baseline justify-between gap-x-4 rounded-lg border px-3 py-1.5 transition hover:border-slate-400 ${item.tone === "negative" ? "border-rose-200 bg-rose-50" : item.tone === "warning" ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-slate-50"}`}><strong className="text-xs text-slate-950">{item.label}</strong><span className="text-xs text-slate-600">{item.detail} →</span></Link></li>)}</ol> : <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">Nenhuma ação identificada nos dados disponíveis.</p>}
+        <h2 id="attention-title" className="text-base font-semibold text-slate-950">Atenção · {formatReferenceMonth(referenceMonth)}{includeNextMonth ? " e próximo mês" : ""}</h2>
+        {attentionItems.length ? (
+          <ol className="mt-2 flex gap-3 overflow-x-auto pb-1">
+            {attentionItems.map((item) => (
+              <li key={`${item.href}:${item.label}`} className="relative min-w-[13rem] flex-1 after:absolute after:-right-3 after:top-1/2 after:w-3 after:border-t-2 after:border-slate-300 last:after:hidden">
+                <Link href={item.href} className={`block h-full min-h-[5.25rem] rounded-md border px-3 py-2 transition hover:border-slate-400 ${item.tone === "negative" ? "border-rose-200 bg-rose-50" : item.tone === "warning" ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-slate-50"}`}>
+                  <strong className="block text-xs leading-4 text-slate-950">{item.label}</strong>
+                  <span className="mt-1 block text-[0.7rem] leading-4 text-slate-700">{item.subtitle}</span>
+                  <span className="block text-[0.65rem] leading-4 text-slate-500">{item.complement} →</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        ) : <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">Nenhuma ação identificada nos dados disponíveis.</p>}
       </section>
             ) : null}
 
