@@ -23,7 +23,7 @@ export type FinancialFormState = {
 const accountInputFrom = (formData: FormData) => ({
   id: formData.get("id")?.toString(),
   name: formData.get("name"),
-  logoUrl: formData.get("logoUrl"),
+  badgeText: formData.get("badgeText"),
   type: formData.get("type"),
   context: formData.get("context"),
   currency: formData.get("currency"),

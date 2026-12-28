@@ -15,24 +15,24 @@ const card = {
   closingDay: 15, dueDay: 22, currency: "BRL", linkedAccountId: null,
 };
 
-describe("logos de contas e cartões", () => {
-  it("aceita apenas endereço HTTPS ou campo vazio", () => {
-    expect(accountFormSchema.safeParse({ ...account, logoUrl: "https://example.com/logo.png" }).success).toBe(true);
-    expect(creditCardFormSchema.safeParse({ ...card, logoUrl: "https://example.com/logo.png" }).success).toBe(true);
-    expect(accountFormSchema.safeParse({ ...account, logoUrl: "http://example.com/logo.png" }).success).toBe(false);
-    expect(creditCardFormSchema.safeParse({ ...card, logoUrl: "javascript:alert(1)" }).success).toBe(false);
-    expect(accountFormSchema.parse({ ...account, logoUrl: "" }).logoUrl).toBeNull();
+describe("siglas de contas e cartões", () => {
+  it("aceita até três letras ou números e mantém vazio como padrão", () => {
+    expect(accountFormSchema.parse({ ...account, badgeText: " btg " }).badgeText).toBe("BTG");
+    expect(creditCardFormSchema.parse({ ...card, badgeText: "nu" }).badgeText).toBe("NU");
+    expect(accountFormSchema.safeParse({ ...account, badgeText: "LONGA" }).success).toBe(false);
+    expect(creditCardFormSchema.safeParse({ ...card, badgeText: "<b>" }).success).toBe(false);
+    expect(accountFormSchema.parse({ ...account, badgeText: "" }).badgeText).toBeNull();
   });
 
-  it("restringe os endereços persistidos para HTTPS", async () => {
+  it("restringe as siglas persistidas", async () => {
     const db = new PGlite();
     try {
       await db.exec(`create table public.accounts (id integer primary key); create table public.credit_cards (id integer primary key);`);
-      await db.exec(readFileSync("supabase/migrations/20261228051533_account_card_logos.sql", "utf8"));
-      await db.query(`insert into public.accounts (id, logo_url) values (1, 'https://example.com/logo.png')`);
-      await expect(db.query(`insert into public.credit_cards (id, logo_url) values (1, 'http://example.com/logo.png')`)).rejects.toThrow();
+      await db.exec(readFileSync("supabase/migrations/20261228221522_account_card_badges.sql", "utf8"));
+      await db.query(`insert into public.accounts (id, badge_text) values (1, 'BTG')`);
+      await expect(db.query(`insert into public.credit_cards (id, badge_text) values (1, 'LONG')`)).rejects.toThrow();
     } finally {
       await db.close();
     }
-  });
+  }, 15000);
 });

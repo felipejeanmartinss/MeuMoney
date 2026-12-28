@@ -6,7 +6,7 @@ import { MonthlyEvolution } from "@/components/dashboard/monthly-evolution";
 import { IncomeWaterfall } from "@/components/dashboard/income-waterfall";
 import { buildIncomeWaterfall } from "@/domain/income-waterfall";
 import { getCurrentUserIncomeExpenseMatrix } from "@/services/reports/financial-reports-service";
-import { currentReferenceMonth, referenceMonthSchema } from "@/domain/budgets";
+import { currentReferenceMonth } from "@/domain/budgets";
 import { CURRENCY_LOCALES, SUPPORTED_CURRENCIES } from "@/domain/currencies";
 import { formatMoney } from "@/domain/money";
 import { RECURRENCE_FREQUENCY_LABELS } from "@/domain/recurring-transactions";
@@ -44,13 +44,10 @@ function formatReferenceMonth(referenceMonth: string) {
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; basis?: string }>;
+  searchParams: Promise<{ basis?: string }>;
 }) {
   const params = await searchParams;
-  const parsedMonth = referenceMonthSchema.safeParse(params.month);
-  const referenceMonth = parsedMonth.success
-    ? parsedMonth.data
-    : currentReferenceMonth();
+  const referenceMonth = currentReferenceMonth();
   const basis: FinancialReportBasis =
     params.basis === "cash" ? "cash" : "competence";
   const data = await getFinancialDashboard(referenceMonth, basis);
@@ -113,34 +110,13 @@ export default async function DashboardPage({
   return (
     <main className="app-page">
       <PageHeader title="Início" description={formatReferenceMonth(referenceMonth)} actions={
-        <form
-          method="get"
-          className="grid gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
-        >
-          <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-slate-500">
-            Mês
-            <input
-              name="month"
-              type="month"
-              defaultValue={referenceMonth}
-              className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900"
-            />
-          </label>
-          <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-slate-500">
-            Regime
-            <select
-              name="basis"
-              defaultValue={basis}
-              className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900"
-            >
-              <option value="competence">Competência</option>
-              <option value="cash">Caixa</option>
-            </select>
-          </label>
-          <button className="min-h-11 rounded-xl bg-emerald-700 px-4 font-bold text-white hover:bg-emerald-800">
-            Aplicar
-          </button>
-        </form>
+        <nav aria-label="Regime da visão inicial" className="flex rounded-xl bg-slate-100 p-1">
+          {(["competence", "cash"] as const).map((value) => (
+            <Link key={value} href={value === "cash" ? "/dashboard?basis=cash" : "/dashboard"} aria-current={basis === value ? "page" : undefined} className={`rounded-lg px-3 py-1.5 text-sm font-bold ${basis === value ? "bg-emerald-700 text-white" : "text-slate-700 hover:bg-white"}`}>
+              {basisLabels[value]}
+            </Link>
+          ))}
+        </nav>
       } />
 
       {data.hasError ? (
@@ -175,11 +151,8 @@ export default async function DashboardPage({
         };
         return (
           <section key={section.currency} aria-labelledby="consolidated-dashboard" className="grid gap-4">
-            <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <header className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
               <h2 id="consolidated-dashboard" className="text-xl font-black text-slate-950">Resumo consolidado</h2>
-              <p className="text-sm text-slate-600">
-                Patrimônio líquido: <strong className={section.netWorthMinor < 0 ? "text-rose-700" : "text-emerald-800"}>{formatMoney(section.netWorthMinor, section.currency, locale)}</strong>
-              </p>
             </header>
 
             <div className="grid gap-3 sm:grid-cols-3">
@@ -189,12 +162,11 @@ export default async function DashboardPage({
             </div>
 
             {section === preferredSection ? (
-      <section aria-labelledby="attention-title" className="rounded-xl border border-slate-200 bg-white p-4">
+      <section aria-labelledby="attention-title" className="rounded-xl border border-slate-200 bg-white p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="attention-title" className="text-base font-semibold text-slate-950">Sua atenção · {formatReferenceMonth(referenceMonth)}{includeNextMonth ? " e próximo mês" : ""}</h2>
-          <Link href="/data-quality" className="text-xs font-bold text-emerald-700 hover:underline">Central de qualidade</Link>
         </div>
-        {attentionItems.length ? <div className="mt-3 grid gap-2 md:grid-cols-2">{attentionItems.map((item) => <Link key={`${item.href}:${item.label}`} href={item.href} className={`rounded-xl border px-3 py-2.5 transition hover:border-slate-400 ${item.tone === "negative" ? "border-rose-200 bg-rose-50" : item.tone === "warning" ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-slate-50"}`}><p className="text-sm font-bold text-slate-950">{item.label}</p><p className="mt-0.5 text-xs text-slate-600">{item.detail}</p></Link>)}</div> : <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">Nenhuma ação identificada nos dados disponíveis.</p>}
+        {attentionItems.length ? <ol className="mt-2 grid gap-1.5 border-l-2 border-amber-200 pl-3">{attentionItems.map((item) => <li key={`${item.href}:${item.label}`} className="relative"><span aria-hidden="true" className={`absolute -left-[1.08rem] top-3 size-2 rotate-45 rounded-[1px] ${item.tone === "negative" ? "bg-rose-500" : item.tone === "warning" ? "bg-amber-500" : "bg-slate-400"}`} /><Link href={item.href} className={`flex flex-wrap items-baseline justify-between gap-x-4 rounded-lg border px-3 py-1.5 transition hover:border-slate-400 ${item.tone === "negative" ? "border-rose-200 bg-rose-50" : item.tone === "warning" ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-slate-50"}`}><strong className="text-xs text-slate-950">{item.label}</strong><span className="text-xs text-slate-600">{item.detail} →</span></Link></li>)}</ol> : <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">Nenhuma ação identificada nos dados disponíveis.</p>}
       </section>
             ) : null}
 

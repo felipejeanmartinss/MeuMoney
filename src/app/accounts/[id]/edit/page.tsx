@@ -41,7 +41,7 @@ export default async function EditAccountPage({
           values={{
             id: account.id,
             name: account.name,
-            logoUrl: account.logo_url,
+            badgeText: account.badge_text,
             type: account.type,
             context: account.context,
             currency: account.currency,

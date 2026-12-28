@@ -77,7 +77,7 @@ export default async function CreditCardsPage({
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="font-extrabold text-slate-950"><BankMark name={card.issuer} logoUrl={card.logo_url} />{card.name}</h2>
+                <h2 className="font-extrabold text-slate-950"><BankMark name={card.issuer} badgeText={card.badge_text} />{card.name}</h2>
                 <p className="text-xs text-slate-500">
                   {card.issuer} · {CREDIT_CARD_BRAND_LABELS[card.brand]} · final{" "}
                   {card.last_four_digits}

@@ -21,7 +21,7 @@ import { currentIsoDate } from "@/utils/dates";
 
 export type AccountMutationInput = {
   name: string;
-  logoUrl: string | null;
+  badgeText: string | null;
   type: Extract<
     AccountType,
     "checking" | "savings" | "investment" | "cash" | "other"
@@ -42,9 +42,9 @@ export async function listCurrentUserAccounts() {
     .order("archived_at", { ascending: true, nullsFirst: true })
     .order("name", { ascending: true });
 
-  const logos = await supabase.from("accounts").select("id, logo_url").eq("user_id", user.id);
-  const logoById = new Map((logos.data ?? []).map((row) => [row.id, row.logo_url]));
-  return { accounts: (data ?? []).map((account) => ({ ...account, logo_url: logoById.get(account.id) ?? null })), hasError: Boolean(error) };
+  const badges = await supabase.from("accounts").select("id, badge_text").eq("user_id", user.id);
+  const badgeById = new Map((badges.data ?? []).map((row) => [row.id, row.badge_text]));
+  return { accounts: (data ?? []).map((account) => ({ ...account, badge_text: badgeById.get(account.id) ?? null })), hasError: Boolean(error) };
 }
 
 export async function getCurrentUserAccount(id: string) {
@@ -56,8 +56,8 @@ export async function getCurrentUserAccount(id: string) {
     .eq("id", id)
     .maybeSingle();
 
-  const logo = await supabase.from("accounts").select("logo_url").eq("user_id", user.id).eq("id", id).maybeSingle();
-  return { account: data ? { ...data, logo_url: logo.data?.logo_url ?? null } : null, hasError: Boolean(error) };
+  const badge = await supabase.from("accounts").select("badge_text").eq("user_id", user.id).eq("id", id).maybeSingle();
+  return { account: data ? { ...data, badge_text: badge.data?.badge_text ?? null } : null, hasError: Boolean(error) };
 }
 
 export async function getCurrentUserAccountHub(id: string) {
@@ -332,7 +332,7 @@ export async function getCurrentUserAccountHub(id: string) {
   );
 
   return {
-    account: accountResult.data ? { ...accountResult.data, logo_url: (await supabase.from("accounts").select("logo_url").eq("user_id", user.id).eq("id", id).maybeSingle()).data?.logo_url ?? null } : null,
+    account: accountResult.data ? { ...accountResult.data, badge_text: (await supabase.from("accounts").select("badge_text").eq("user_id", user.id).eq("id", id).maybeSingle()).data?.badge_text ?? null } : null,
     registerEntries,
     balanceSummary,
     statementHasError,
@@ -364,8 +364,8 @@ export async function createCurrentUserAccount(input: AccountMutationInput) {
     opening_balance_date: input.openingBalanceDate,
     tax_deductible_pension: input.taxDeductiblePension,
   };
-  let { error } = await supabase.from("accounts").insert({ ...accountValues, logo_url: input.logoUrl });
-  if (input.logoUrl === null && error?.message.includes("logo_url") && ["42703", "PGRST204"].includes(error.code)) {
+  let { error } = await supabase.from("accounts").insert({ ...accountValues, badge_text: input.badgeText });
+  if (input.badgeText === null && error?.message.includes("badge_text") && ["42703", "PGRST204"].includes(error.code)) {
     ({ error } = await supabase.from("accounts").insert(accountValues));
   }
 
@@ -387,12 +387,12 @@ export async function updateCurrentUserAccount(id: string, input: AccountMutatio
   };
   let { data, error } = await supabase
     .from("accounts")
-    .update({ ...accountValues, logo_url: input.logoUrl })
+    .update({ ...accountValues, badge_text: input.badgeText })
     .eq("user_id", user.id)
     .eq("id", id)
     .select("id")
     .maybeSingle();
-  if (input.logoUrl === null && error?.message.includes("logo_url") && ["42703", "PGRST204"].includes(error.code)) {
+  if (input.badgeText === null && error?.message.includes("badge_text") && ["42703", "PGRST204"].includes(error.code)) {
     ({ data, error } = await supabase.from("accounts").update(accountValues)
       .eq("user_id", user.id).eq("id", id).select("id").maybeSingle());
   }

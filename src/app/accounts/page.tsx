@@ -24,7 +24,7 @@ const messages: Record<string, string> = {
 };
 
 function OverviewColumns({ showAll }: { showAll: boolean }) {
-  const widths = showAll ? [26, 18, 14, 15, 15, 12] : [28, 20, 16, 18, 18];
+  const widths = showAll ? [23, 14, 12, 22, 22, 7] : [24, 16, 12, 24, 24];
   return <colgroup>{widths.map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>;
 }
 
@@ -55,11 +55,11 @@ function CurrencyTotals({
     return <span className="text-sm text-slate-500">{emptyLabel}</span>;
   }
   return (
-    <div className="flex flex-wrap justify-end gap-2">
+    <div className="flex flex-nowrap justify-end gap-2 whitespace-nowrap">
       {totals.map(([currency, value]) => (
         <span
           key={currency}
-          className="text-right tabular-nums text-sm font-medium text-slate-800"
+          className="text-right tabular-nums text-xs font-semibold text-slate-800 xl:text-sm"
         >
           {formatMoney(value, currency)}
         </span>
@@ -85,13 +85,13 @@ function AccountBalanceTotals({ accounts }: { accounts: AccountBalance[] }) {
 
   return (
     <div className="contents">
-      <div className="text-right">
+      <div className="px-3 text-right">
         <p className="mb-1 text-[0.62rem] font-black uppercase tracking-wide text-slate-400">
           Atual
         </p>
         <CurrencyTotals totals={current} emptyLabel="Nenhuma conta" />
       </div>
-      <div className="text-right">
+      <div className="px-3 text-right">
         <p className="mb-1 text-[0.62rem] font-black uppercase tracking-wide text-slate-400">
           Projetado
         </p>
@@ -117,7 +117,7 @@ function AccountGroup({
       open
       className="group min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white"
     >
-      <summary className={`relative grid cursor-pointer list-none grid-cols-[1fr_1fr] gap-1 border-b border-slate-200 px-3 py-1.5 marker:hidden md:items-center md:px-0 ${showAll ? "md:grid-cols-[58%_15%_15%_12%]" : "md:grid-cols-[64%_18%_18%]"}`}>
+      <summary className={`relative grid cursor-pointer list-none grid-cols-[1fr_1fr] gap-1 border-b border-slate-200 px-3 py-1.5 marker:hidden md:items-center md:px-0 ${showAll ? "md:grid-cols-[49%_22%_22%_7%]" : "md:grid-cols-[52%_24%_24%]"}`}>
         <div className="col-span-2 md:col-span-1 md:pl-3">
           <h2 className="text-base font-semibold text-slate-950">{title}</h2>
           <p className="sr-only">{description}</p>
@@ -152,18 +152,18 @@ function AccountGroup({
                         href={`/accounts/${account.id}`}
                         className="font-bold text-slate-950 hover:text-emerald-700"
                       >
-                        <BankMark id={account.id} name={account.name} logoUrl={account.logo_url} />{account.name}
+                        <BankMark id={account.id} name={account.name} badgeText={account.badge_text} />{account.name}
                       </Link>
 
                     </td>
-                    <td className="px-4 py-2 text-slate-600">
+                    <td className="px-3 py-2 text-slate-600">
                       {ACCOUNT_TYPE_LABELS[account.type]}
                     </td>
-                    <td className="px-4 py-2 text-slate-600">
+                    <td className="px-3 py-2 text-slate-600">
                       {formatDate(account.updated_at)}
                     </td>
                     <td
-                      className={`px-4 py-2 text-right font-semibold ${
+                      className={`px-3 py-2 text-right font-semibold ${
                         account.current_balance_minor < 0
                           ? "text-rose-700"
                           : "text-slate-950"
@@ -175,7 +175,7 @@ function AccountGroup({
                       )}
                     </td>
                     <td
-                      className={`px-4 py-2 text-right font-semibold ${
+                      className={`px-3 py-2 text-right font-semibold ${
                         account.projected_balance_minor < 0
                           ? "text-rose-700"
                           : "text-slate-950"
@@ -207,7 +207,7 @@ function AccountGroup({
                       href={`/accounts/${account.id}`}
                       className="font-extrabold text-slate-950"
                     >
-                      <BankMark id={account.id} name={account.name} logoUrl={account.logo_url} />{account.name}
+                      <BankMark id={account.id} name={account.name} badgeText={account.badge_text} />{account.name}
                     </Link>
                     <p className="text-xs text-slate-500">
                       {ACCOUNT_TYPE_LABELS[account.type]} ·{" "}
@@ -281,7 +281,7 @@ function CardsGroup({
 
   return (
     <details open className="group min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <summary className={`relative grid cursor-pointer list-none grid-cols-[1fr_1fr] gap-1 border-b border-slate-200 px-3 py-1.5 marker:hidden md:items-center md:px-0 ${showAll ? "md:grid-cols-[58%_15%_15%_12%]" : "md:grid-cols-[64%_18%_18%]"}`}>
+      <summary className={`relative grid cursor-pointer list-none grid-cols-[1fr_1fr] gap-1 border-b border-slate-200 px-3 py-1.5 marker:hidden md:items-center md:px-0 ${showAll ? "md:grid-cols-[49%_22%_22%_7%]" : "md:grid-cols-[52%_24%_24%]"}`}>
         <div className="col-span-2 md:col-span-1 md:pl-3">
           <h2 className="text-base font-semibold text-slate-950">
             Cartões de crédito
@@ -289,13 +289,13 @@ function CardsGroup({
           <p className="sr-only">Faturas a pagar e parcelas futuras ainda não pagas.</p>
         </div>
         <div className="contents">
-          <div className="text-right">
+      <div className="px-3 text-right">
             <p title="Soma da próxima fatura exibida para cada cartão." className="mb-1 text-[0.62rem] font-black uppercase tracking-wide text-slate-400">
               Próximas faturas
             </p>
             <CurrencyTotals totals={nextInvoiceTotals} emptyLabel="Sem faturas" />
           </div>
-          <div className="text-right">
+      <div className="px-3 text-right">
             <p title="Soma de todas as parcelas pendentes ou faturadas, inclusive em meses ainda sem fatura. Créditos e estornos são descontados." className="mb-1 text-[0.62rem] font-black uppercase tracking-wide text-slate-400">
               Comprometido
             </p>
@@ -313,10 +313,10 @@ function CardsGroup({
             <table className="[&_td]:py-1 [&_th]:py-1 min-w-[50rem] w-full table-fixed border-collapse text-left text-sm tabular-nums [overflow-wrap:anywhere]">
               <OverviewColumns showAll={showAll} />
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Cartão</th><th className="px-3 py-2">Emissor</th><th className="px-3 py-2">Vencimento</th><th className="px-3 py-2 text-right">Próxima fatura</th><th className="px-3 py-2 text-right">Comprometido</th>{showAll && <th className="px-3 py-2 text-right">Situação</th>}</tr></thead>
-              <tbody className="divide-y divide-slate-100">{cards.map((card) => <tr key={card.id} className="hover:bg-emerald-50/40"><td className="px-3 py-2"><Link href={`/credit-cards/${card.id}`} className="font-bold text-slate-950 hover:text-emerald-700"><BankMark id={card.id} name={card.issuer} logoUrl={card.logo_url} />{card.name} <span className="font-normal text-xs text-slate-500">· {card.last_four_digits}</span></Link></td><td className="px-3 py-2 text-slate-600">{card.issuer}</td><td className="px-3 text-slate-600">Dia {card.due_day}</td><td className="px-3 py-2 text-right font-semibold text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</td><td className="px-3 py-2 text-right font-semibold">{formatMoney(card.used_limit, card.currency)}</td>{showAll && <td className="px-3 py-2 text-right">{!card.is_active && <span className="rounded bg-slate-100 px-2 text-xs">Inativo</span>}</td>}</tr>)}</tbody>
+              <tbody className="divide-y divide-slate-100">{cards.map((card) => <tr key={card.id} className="hover:bg-emerald-50/40"><td className="px-3 py-2"><Link href={`/credit-cards/${card.id}`} className="font-bold text-slate-950 hover:text-emerald-700"><BankMark id={card.id} name={card.issuer} badgeText={card.badge_text} />{card.name} <span className="font-normal text-xs text-slate-500">· {card.last_four_digits}</span></Link></td><td className="px-3 py-2 text-slate-600">{card.issuer}</td><td className="px-3 text-slate-600">Dia {card.due_day}</td><td className="px-3 py-2 text-right font-semibold text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</td><td className="px-3 py-2 text-right font-semibold">{formatMoney(card.used_limit, card.currency)}</td>{showAll && <td className="px-3 py-2 text-right">{!card.is_active && <span className="rounded bg-slate-100 px-2 text-xs">Inativo</span>}</td>}</tr>)}</tbody>
             </table>
           </div>
-          <div className="divide-y divide-slate-100 md:hidden">{cards.map((card) => <Link key={card.id} href={`/credit-cards/${card.id}`} className="block p-3 hover:bg-emerald-50/40"><div className="flex items-start justify-between gap-2"><div><p className="font-bold text-slate-950"><BankMark id={card.id} name={card.issuer} logoUrl={card.logo_url} />{card.name}</p><p className="text-xs text-slate-500">{card.issuer} · final {card.last_four_digits} · vence dia {card.due_day}</p></div>{!card.is_active && <span className="text-xs text-slate-600">Inativo</span>}</div><div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs"><span>Próxima <strong className="text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</strong></span><span>Comprometido <strong>{formatMoney(card.used_limit, card.currency)}</strong></span></div></Link>)}</div>
+          <div className="divide-y divide-slate-100 md:hidden">{cards.map((card) => <Link key={card.id} href={`/credit-cards/${card.id}`} className="block p-3 hover:bg-emerald-50/40"><div className="flex items-start justify-between gap-2"><div><p className="font-bold text-slate-950"><BankMark id={card.id} name={card.issuer} badgeText={card.badge_text} />{card.name}</p><p className="text-xs text-slate-500">{card.issuer} · final {card.last_four_digits} · vence dia {card.due_day}</p></div>{!card.is_active && <span className="text-xs text-slate-600">Inativo</span>}</div><div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs"><span>Próxima <strong className="text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</strong></span><span>Comprometido <strong>{formatMoney(card.used_limit, card.currency)}</strong></span></div></Link>)}</div>
         </>
       )}
     </details>

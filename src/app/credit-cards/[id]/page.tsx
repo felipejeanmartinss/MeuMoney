@@ -98,7 +98,7 @@ export default async function CreditCardPage({
             <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-emerald-300">
               {card.issuer} · final {card.last_four_digits}
             </p>
-            <h1 className="mt-2 text-3xl font-extrabold"><BankMark name={card.issuer} logoUrl={card.logo_url} />{card.name}</h1>
+            <h1 className="mt-2 text-3xl font-extrabold"><BankMark name={card.issuer} badgeText={card.badge_text} />{card.name}</h1>
             <p className="mt-1 text-sm text-slate-300">
               Fecha dia {card.closing_day} · vence dia {card.due_day}
             </p>

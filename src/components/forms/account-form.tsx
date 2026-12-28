@@ -26,7 +26,7 @@ import type {
 type AccountFormValues = {
   id?: string;
   name?: string;
-  logoUrl?: string | null;
+  badgeText?: string | null;
   type?: AccountType;
   context?: FinancialContext;
   currency?: SupportedCurrency;
@@ -64,9 +64,9 @@ export function AccountForm({
         />
       </Field>
 
-      <Field label="Logo do banco ou instituição" error={state.fieldErrors?.logoUrl?.[0]}>
-        <input className={inputClass(Boolean(state.fieldErrors?.logoUrl))} name="logoUrl" type="url" defaultValue={values.logoUrl ?? ""} placeholder="https://exemplo.com/logo.png" maxLength={500} />
-        <span className="text-xs font-normal text-slate-500">Opcional. Informe o endereço HTTPS de uma imagem; sem ele, mostramos as iniciais.</span>
+      <Field label="Sigla da conta" error={state.fieldErrors?.badgeText?.[0]}>
+        <input className={inputClass(Boolean(state.fieldErrors?.badgeText))} name="badgeText" defaultValue={values.badgeText ?? ""} placeholder="Ex.: BTG" maxLength={3} autoCapitalize="characters" />
+        <span className="text-xs font-normal text-slate-500">Até três letras ou números. Em branco, usamos a primeira letra do nome.</span>
       </Field>
 
       <div className="grid gap-5 sm:grid-cols-2">

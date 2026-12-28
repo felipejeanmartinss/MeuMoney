@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { IncomeWaterfall } from "../src/components/dashboard/income-waterfall";
 import { buildIncomeWaterfall } from "../src/domain/income-waterfall";
 
-it("renders exact amounts, regime navigation and the selected reporting period", () => {
+it("renders exact amounts and a link to the selected reporting period", () => {
   const data=buildIncomeWaterfall([
     { section:"income",groupLabel:"Receitas",categoryKey:"salary",categoryLabel:"Salário",totalAmountMinor:100000 },
     { section:"expense",groupLabel:"Pessoal",categoryKey:"home",categoryLabel:"Moradia",totalAmountMinor:120000 },
@@ -15,8 +15,8 @@ it("renders exact amounts, regime navigation and the selected reporting period",
   expect(html).toContain("200,00");
   expect(html).toContain("120% da receita total");
   expect(html).toContain("-20% da receita total");
-  expect(html).toContain('aria-current="page"');
-  expect(html).toContain("basis=competence");
+  expect(html).not.toContain("Regime do infográfico");
+  expect(html).toContain("basis=cash");
   expect(html).toContain("period=custom");
   expect(html).toContain("startMonth=2026-11");
 });

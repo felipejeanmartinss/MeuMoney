@@ -11,9 +11,6 @@ export function IncomeWaterfall({ data, currency, month, basis }: {
   return <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6" aria-label="Destino das receitas">
     <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-lg font-black">Para onde vai sua receita</h2>
-      <nav aria-label="Regime do infográfico" className="inline-flex rounded-full bg-slate-100 p-1">
-        {(["competence","cash"] as const).map(value => <Link key={value} href={`/dashboard?month=${month}&basis=${value}`} aria-current={basis === value ? "page" : undefined} className={`rounded-full px-4 py-2 text-sm font-semibold ${basis === value ? "bg-emerald-700 text-white" : "text-slate-700"}`}>{value === "cash" ? "Caixa" : "Competência"}</Link>)}
-      </nav>
     </header>
     {data.incomeMinor === 0 && data.expenseMinor === 0 ? <p className="text-sm text-slate-600">Sem movimentações neste mês.</p> : <ol className="grid auto-cols-[minmax(7rem,1fr)] grid-flow-col overflow-x-auto pb-2 text-center">
       {data.steps.map(row => {
