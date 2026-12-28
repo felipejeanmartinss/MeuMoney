@@ -68,7 +68,7 @@ export default async function AccountDetailPage({
               {ACCOUNT_TYPE_LABELS[account.type]} ·{" "}
               {CONTEXT_LABELS[account.context]}
             </p>
-            <div className="flex flex-wrap items-center gap-2"><h1 className="text-xl font-bold tracking-tight"><BankMark id={account.id} name={account.name} />
+            <div className="flex flex-wrap items-center gap-2"><h1 className="text-xl font-bold tracking-tight"><BankMark id={account.id} name={account.name} logoUrl={account.logo_url} />
               {account.name}
             </h1><Link href={`/accounts/${account.id}/edit`} className="text-xs text-slate-300 underline hover:text-white">Editar conta</Link></div>
           </div>

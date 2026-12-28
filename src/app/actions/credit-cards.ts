@@ -31,6 +31,7 @@ import {
 
 const cardInputFrom = (formData: FormData) => ({
   name: formData.get("name"),
+  logoUrl: formData.get("logoUrl"),
   issuer: formData.get("issuer"),
   brand: formData.get("brand"),
   lastFourDigits: formData.get("lastFourDigits"),

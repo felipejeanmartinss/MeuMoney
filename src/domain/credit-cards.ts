@@ -79,6 +79,7 @@ const optionalText = (maximum: number) =>
 export const creditCardFormSchema = z.object({
   name: z.string().trim().min(1, "Informe o nome do cartão.").max(80),
   issuer: z.string().trim().min(1, "Informe o emissor.").max(80),
+  logoUrl: z.union([z.literal(""), z.url().startsWith("https://", "Use um endereço HTTPS.").max(500)]).default("").transform((value) => value || null),
   brand: z.enum(CREDIT_CARD_BRANDS, { error: "Selecione a bandeira." }),
   lastFourDigits: z
     .string()

@@ -42,6 +42,7 @@ const moneyInput = z.string().trim().transform((value, context) => {
 export const accountFormSchema = z.object({
   id: z.string().optional(),
   name: z.string().trim().min(1, "Informe o nome da conta.").max(80, "Use até 80 caracteres."),
+  logoUrl: z.union([z.literal(""), z.url().startsWith("https://", "Use um endereço HTTPS.").max(500)]).default("").transform((value) => value || null),
   type: z.enum(EDITABLE_ACCOUNT_TYPES, { error: "Selecione um tipo de conta." }),
   context: z.enum(FINANCIAL_CONTEXTS, { error: "Selecione o contexto." }),
   currency: z.enum(SUPPORTED_CURRENCIES, { error: "Selecione uma moeda." }),

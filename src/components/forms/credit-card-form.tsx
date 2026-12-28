@@ -29,6 +29,7 @@ type AccountOption = {
 type Values = {
   id?: string;
   name?: string;
+  logoUrl?: string | null;
   issuer?: string;
   brand?: CreditCardBrand;
   lastFourDigits?: string;
@@ -78,6 +79,11 @@ export function CreditCardForm({
           />
         </Field>
       </div>
+
+      <Field label="Logo do emissor" error={state.fieldErrors?.logoUrl?.[0]}>
+        <input className={inputClass(Boolean(state.fieldErrors?.logoUrl))} name="logoUrl" type="url" defaultValue={values.logoUrl ?? ""} placeholder="https://exemplo.com/logo.png" maxLength={500} />
+        <span className="text-xs font-normal text-slate-500">Opcional. Informe o endereço HTTPS de uma imagem; sem ele, mostramos as iniciais.</span>
+      </Field>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Bandeira" error={state.fieldErrors?.brand?.[0]}>

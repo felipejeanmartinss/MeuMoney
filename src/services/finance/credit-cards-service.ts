@@ -16,6 +16,7 @@ import type { CreditCardTransferDestination } from "@/domain/transfers";
 
 export type CreditCardMutationInput = {
   name: string;
+  logoUrl: string | null;
   issuer: string;
   brand: CreditCardBrand;
   lastFourDigits: string;
@@ -240,8 +241,10 @@ export async function listCurrentUserCreditCards() {
   const invoices = invoicesResult.data ?? [];
   const purchases = purchasesResult.data ?? [];
   const installments = installmentsResult.data ?? [];
+  const logos = await supabase.from("credit_cards").select("id, logo_url").eq("user_id", user.id);
+  const logoById = new Map((logos.data ?? []).map((row) => [row.id, row.logo_url]));
   const cards = (cardsResult.data ?? []).map((card) =>
-    withCalculatedCommitment(card, purchases, installments, invoices),
+    withCalculatedCommitment({ ...card, logo_url: logoById.get(card.id) ?? null }, purchases, installments, invoices),
   );
 
   return {
@@ -265,7 +268,8 @@ export async function getCurrentUserCreditCard(id: string) {
     .eq("id", id)
     .maybeSingle();
 
-  return { card: data, hasError: Boolean(error) };
+  const logo = await supabase.from("credit_cards").select("logo_url").eq("user_id", user.id).eq("id", id).maybeSingle();
+  return { card: data ? { ...data, logo_url: logo.data?.logo_url ?? null } : null, hasError: Boolean(error) };
 }
 
 export async function getCreditCardFormOptions(includeAccountId?: string) {
@@ -285,7 +289,7 @@ export async function createCurrentUserCreditCard(
   input: CreditCardMutationInput,
 ) {
   const { supabase, user } = await requireUser();
-  const { error } = await supabase.from("credit_cards").insert({
+  const cardValues = {
     user_id: user.id,
     name: input.name,
     issuer: input.issuer,
@@ -296,7 +300,11 @@ export async function createCurrentUserCreditCard(
     due_day: input.dueDay,
     currency: input.currency,
     linked_account_id: input.linkedAccountId,
-  });
+  };
+  let { error } = await supabase.from("credit_cards").insert({ ...cardValues, logo_url: input.logoUrl });
+  if (input.logoUrl === null && error?.message.includes("logo_url") && ["42703", "PGRST204"].includes(error.code)) {
+    ({ error } = await supabase.from("credit_cards").insert(cardValues));
+  }
   return error
     ? { ok: false as const, message: mutationErrorMessage(error) }
     : { ok: true as const };
@@ -307,9 +315,7 @@ export async function updateCurrentUserCreditCard(
   input: CreditCardMutationInput,
 ) {
   const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from("credit_cards")
-    .update({
+  const cardValues = {
       name: input.name,
       issuer: input.issuer,
       brand: input.brand,
@@ -319,11 +325,18 @@ export async function updateCurrentUserCreditCard(
       due_day: input.dueDay,
       currency: input.currency,
       linked_account_id: input.linkedAccountId,
-    })
+  };
+  let { data, error } = await supabase
+    .from("credit_cards")
+    .update({ ...cardValues, logo_url: input.logoUrl })
     .eq("user_id", user.id)
     .eq("id", id)
     .select("id")
     .maybeSingle();
+  if (input.logoUrl === null && error?.message.includes("logo_url") && ["42703", "PGRST204"].includes(error.code)) {
+    ({ data, error } = await supabase.from("credit_cards").update(cardValues)
+      .eq("user_id", user.id).eq("id", id).select("id").maybeSingle());
+  }
   return error || !data
     ? { ok: false as const, message: mutationErrorMessage(error) }
     : { ok: true as const };
@@ -412,10 +425,11 @@ export async function getCurrentUserCreditCardDetails(cardId: string) {
   const installments = installmentsResult.data ?? [];
   const invoices = invoicesResult.data ?? [];
   const horizon = lastVisibleSubscriptionMonth();
+  const logo = await supabase.from("credit_cards").select("logo_url").eq("user_id", user.id).eq("id", cardId).maybeSingle();
   return {
     card: cardResult.data
       ? withCalculatedCommitment(
-          cardResult.data,
+          { ...cardResult.data, logo_url: logo.data?.logo_url ?? null },
           purchases,
           installments,
           invoices,

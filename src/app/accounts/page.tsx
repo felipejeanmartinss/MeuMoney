@@ -23,8 +23,8 @@ const messages: Record<string, string> = {
   deleted: "Conta inativa e seu histórico foram excluídos definitivamente.",
 };
 
-function OverviewColumns() {
-  const widths = [26, 18, 14, 15, 15, 12];
+function OverviewColumns({ showAll }: { showAll: boolean }) {
+  const widths = showAll ? [26, 18, 14, 15, 15, 12] : [28, 20, 16, 18, 18];
   return <colgroup>{widths.map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>;
 }
 
@@ -55,7 +55,7 @@ function CurrencyTotals({
     return <span className="text-sm text-slate-500">{emptyLabel}</span>;
   }
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap justify-end gap-2">
       {totals.map(([currency, value]) => (
         <span
           key={currency}
@@ -84,25 +84,19 @@ function AccountBalanceTotals({ accounts }: { accounts: AccountBalance[] }) {
   );
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-3">
-      <div>
+    <div className="contents">
+      <div className="text-right">
         <p className="mb-1 text-[0.62rem] font-black uppercase tracking-wide text-slate-400">
           Atual
         </p>
         <CurrencyTotals totals={current} emptyLabel="Nenhuma conta" />
       </div>
-      <div>
+      <div className="text-right">
         <p className="mb-1 text-[0.62rem] font-black uppercase tracking-wide text-slate-400">
           Projetado
         </p>
         <CurrencyTotals totals={projected} emptyLabel="Nenhuma projeção" />
       </div>
-      <span
-        aria-hidden="true"
-        className="text-sm text-slate-400 transition group-open:rotate-90"
-      >
-        ▸
-      </span>
     </div>
   );
 }
@@ -111,18 +105,20 @@ function AccountGroup({
   title,
   description,
   accounts,
+  showAll,
 }: {
   title: string;
   description: string;
   accounts: AccountBalance[];
+  showAll: boolean;
 }) {
   return (
     <details
       open
       className="group min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white"
     >
-      <summary className="flex cursor-pointer list-none flex-col gap-2 border-b border-slate-200 px-3 py-1.5 marker:hidden sm:flex-row sm:items-center sm:justify-between">
-        <div>
+      <summary className={`relative grid cursor-pointer list-none grid-cols-[1fr_1fr] gap-1 border-b border-slate-200 px-3 py-1.5 marker:hidden md:items-center md:px-0 ${showAll ? "md:grid-cols-[58%_15%_15%_12%]" : "md:grid-cols-[64%_18%_18%]"}`}>
+        <div className="col-span-2 md:col-span-1 md:pl-3">
           <h2 className="text-base font-semibold text-slate-950">{title}</h2>
           <p className="sr-only">{description}</p>
         </div>
@@ -137,7 +133,7 @@ function AccountGroup({
         <>
           <div className="hidden overflow-x-auto md:block">
             <table className="[&_td]:py-1 [&_th]:py-1 min-w-[50rem] w-full table-fixed border-collapse text-left text-sm tabular-nums [overflow-wrap:anywhere] [&_td]:px-3">
-              <OverviewColumns />
+              <OverviewColumns showAll={showAll} />
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-3 py-2 font-bold">Conta</th>
@@ -145,7 +141,7 @@ function AccountGroup({
                   <th className="px-3 py-2 font-bold">Atualização</th>
                   <th className="px-3 py-2 text-right font-bold">Saldo atual</th>
                   <th className="px-3 py-2 text-right font-bold">Projetado</th>
-                  <th className="px-3 py-2 text-right font-bold">Situação</th>
+                  {showAll && <th className="px-3 py-2 text-right font-bold">Situação</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -156,7 +152,7 @@ function AccountGroup({
                         href={`/accounts/${account.id}`}
                         className="font-bold text-slate-950 hover:text-emerald-700"
                       >
-                        <BankMark id={account.id} name={account.name} />{account.name}
+                        <BankMark id={account.id} name={account.name} logoUrl={account.logo_url} />{account.name}
                       </Link>
 
                     </td>
@@ -190,12 +186,12 @@ function AccountGroup({
                         account.currency,
                       )}
                     </td>
-                    <td className="px-3 py-2">
+                    {showAll && <td className="px-3 py-2">
                       <div className="flex items-center justify-end gap-1">
                         {account.archived_at && <span className="rounded bg-slate-100 px-2 text-xs text-slate-600">Inativa</span>}
 
                       </div>
-                    </td>
+                    </td>}
                   </tr>
                 ))}
               </tbody>
@@ -211,7 +207,7 @@ function AccountGroup({
                       href={`/accounts/${account.id}`}
                       className="font-extrabold text-slate-950"
                     >
-                      <BankMark id={account.id} name={account.name} />{account.name}
+                      <BankMark id={account.id} name={account.name} logoUrl={account.logo_url} />{account.name}
                     </Link>
                     <p className="text-xs text-slate-500">
                       {ACCOUNT_TYPE_LABELS[account.type]} ·{" "}
@@ -264,9 +260,11 @@ function AccountGroup({
 function CardsGroup({
   cards,
   invoices,
+  showAll,
 }: {
   cards: CreditCardSummary[];
   invoices: CreditCardInvoice[];
+  showAll: boolean;
 }) {
   const totals = totalsByCurrency(
     cards
@@ -283,27 +281,26 @@ function CardsGroup({
 
   return (
     <details open className="group min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <summary className="flex cursor-pointer list-none flex-col gap-2 border-b border-slate-200 px-3 py-1.5 marker:hidden sm:flex-row sm:items-center sm:justify-between">
-        <div>
+      <summary className={`relative grid cursor-pointer list-none grid-cols-[1fr_1fr] gap-1 border-b border-slate-200 px-3 py-1.5 marker:hidden md:items-center md:px-0 ${showAll ? "md:grid-cols-[58%_15%_15%_12%]" : "md:grid-cols-[64%_18%_18%]"}`}>
+        <div className="col-span-2 md:col-span-1 md:pl-3">
           <h2 className="text-base font-semibold text-slate-950">
             Cartões de crédito
           </h2>
           <p className="sr-only">Faturas a pagar e parcelas futuras ainda não pagas.</p>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <div>
+        <div className="contents">
+          <div className="text-right">
             <p title="Soma da próxima fatura exibida para cada cartão." className="mb-1 text-[0.62rem] font-black uppercase tracking-wide text-slate-400">
               Próximas faturas
             </p>
             <CurrencyTotals totals={nextInvoiceTotals} emptyLabel="Sem faturas" />
           </div>
-          <div>
+          <div className="text-right">
             <p title="Soma de todas as parcelas pendentes ou faturadas, inclusive em meses ainda sem fatura. Créditos e estornos são descontados." className="mb-1 text-[0.62rem] font-black uppercase tracking-wide text-slate-400">
               Comprometido
             </p>
             <CurrencyTotals totals={totals} emptyLabel="Nenhum cartão" />
           </div>
-          <span aria-hidden="true" className="text-sm text-slate-400 transition group-open:rotate-90">▸</span>
         </div>
       </summary>
       {cards.length === 0 ? (
@@ -314,12 +311,12 @@ function CardsGroup({
         <>
           <div className="hidden overflow-x-auto md:block">
             <table className="[&_td]:py-1 [&_th]:py-1 min-w-[50rem] w-full table-fixed border-collapse text-left text-sm tabular-nums [overflow-wrap:anywhere]">
-              <OverviewColumns />
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Cartão</th><th className="px-3 py-2">Emissor</th><th className="px-3 py-2">Vencimento</th><th className="px-3 py-2 text-right">Próxima fatura</th><th className="px-3 py-2 text-right">Comprometido</th><th className="px-3 py-2 text-right">Situação</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">{cards.map((card) => <tr key={card.id} className="hover:bg-emerald-50/40"><td className="px-3 py-2"><Link href={`/credit-cards/${card.id}`} className="font-bold text-slate-950 hover:text-emerald-700"><BankMark id={card.id} name={card.issuer} />{card.name} <span className="font-normal text-xs text-slate-500">· {card.last_four_digits}</span></Link></td><td className="px-3 py-2 text-slate-600">{card.issuer}</td><td className="px-3 text-slate-600">Dia {card.due_day}</td><td className="px-3 py-2 text-right font-semibold text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</td><td className="px-3 py-2 text-right font-semibold">{formatMoney(card.used_limit, card.currency)}</td><td className="px-3 py-2 text-right">{!card.is_active && <span className="rounded bg-slate-100 px-2 text-xs">Inativo</span>}</td></tr>)}</tbody>
+              <OverviewColumns showAll={showAll} />
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Cartão</th><th className="px-3 py-2">Emissor</th><th className="px-3 py-2">Vencimento</th><th className="px-3 py-2 text-right">Próxima fatura</th><th className="px-3 py-2 text-right">Comprometido</th>{showAll && <th className="px-3 py-2 text-right">Situação</th>}</tr></thead>
+              <tbody className="divide-y divide-slate-100">{cards.map((card) => <tr key={card.id} className="hover:bg-emerald-50/40"><td className="px-3 py-2"><Link href={`/credit-cards/${card.id}`} className="font-bold text-slate-950 hover:text-emerald-700"><BankMark id={card.id} name={card.issuer} logoUrl={card.logo_url} />{card.name} <span className="font-normal text-xs text-slate-500">· {card.last_four_digits}</span></Link></td><td className="px-3 py-2 text-slate-600">{card.issuer}</td><td className="px-3 text-slate-600">Dia {card.due_day}</td><td className="px-3 py-2 text-right font-semibold text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</td><td className="px-3 py-2 text-right font-semibold">{formatMoney(card.used_limit, card.currency)}</td>{showAll && <td className="px-3 py-2 text-right">{!card.is_active && <span className="rounded bg-slate-100 px-2 text-xs">Inativo</span>}</td>}</tr>)}</tbody>
             </table>
           </div>
-          <div className="divide-y divide-slate-100 md:hidden">{cards.map((card) => <Link key={card.id} href={`/credit-cards/${card.id}`} className="block p-3 hover:bg-emerald-50/40"><div className="flex items-start justify-between gap-2"><div><p className="font-bold text-slate-950"><BankMark id={card.id} name={card.issuer} />{card.name}</p><p className="text-xs text-slate-500">{card.issuer} · final {card.last_four_digits} · vence dia {card.due_day}</p></div>{!card.is_active && <span className="text-xs text-slate-600">Inativo</span>}</div><div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs"><span>Próxima <strong className="text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</strong></span><span>Comprometido <strong>{formatMoney(card.used_limit, card.currency)}</strong></span></div></Link>)}</div>
+          <div className="divide-y divide-slate-100 md:hidden">{cards.map((card) => <Link key={card.id} href={`/credit-cards/${card.id}`} className="block p-3 hover:bg-emerald-50/40"><div className="flex items-start justify-between gap-2"><div><p className="font-bold text-slate-950"><BankMark id={card.id} name={card.issuer} logoUrl={card.logo_url} />{card.name}</p><p className="text-xs text-slate-500">{card.issuer} · final {card.last_four_digits} · vence dia {card.due_day}</p></div>{!card.is_active && <span className="text-xs text-slate-600">Inativo</span>}</div><div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs"><span>Próxima <strong className="text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</strong></span><span>Comprometido <strong>{formatMoney(card.used_limit, card.currency)}</strong></span></div></Link>)}</div>
         </>
       )}
     </details>
@@ -430,14 +427,16 @@ export default async function AccountsPage({
           title="Contas correntes e poupança"
           description="Uso diário e reservas."
           accounts={banking}
+          showAll={showAll}
         />
         <AccountGroup
           title="Contas de investimento"
           description="Aportes, resgates e liquidação."
           accounts={investmentAccounts}
+          showAll={showAll}
         />
-        {cashAndOther.length ? <AccountGroup title="Dinheiro e outras contas" description="Caixa físico e demais saldos transacionais." accounts={cashAndOther} /> : null}
-        <CardsGroup cards={visibleCards} invoices={cardResult.invoices} />
+        {cashAndOther.length ? <AccountGroup title="Dinheiro e outras contas" description="Caixa físico e demais saldos transacionais." accounts={cashAndOther} showAll={showAll} /> : null}
+        <CardsGroup cards={visibleCards} invoices={cardResult.invoices} showAll={showAll} />
       </div>
     </main>
   );

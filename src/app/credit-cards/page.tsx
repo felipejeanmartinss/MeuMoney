@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/layout/page-header";
+import { BankMark } from "@/components/accounts/bank-mark";
 import Link from "next/link";
 import { toggleCreditCardActivity } from "@/app/actions/credit-cards";
 import {
@@ -76,7 +77,7 @@ export default async function CreditCardsPage({
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="font-extrabold text-slate-950">{card.name}</h2>
+                <h2 className="font-extrabold text-slate-950"><BankMark name={card.issuer} logoUrl={card.logo_url} />{card.name}</h2>
                 <p className="text-xs text-slate-500">
                   {card.issuer} · {CREDIT_CARD_BRAND_LABELS[card.brand]} · final{" "}
                   {card.last_four_digits}

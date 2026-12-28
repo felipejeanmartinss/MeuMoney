@@ -51,23 +51,6 @@ export function MonthlyEvolution({
           })}
         </div>
       </div>
-      <details className="overflow-x-auto"><summary className="cursor-pointer px-4 py-2 text-sm font-medium">Valores por mês</summary>
-        <table className="w-full min-w-[560px] border-collapse text-sm">
-          <thead className="bg-slate-50 text-xs text-slate-500">
-            <tr><th className="px-4 py-2 text-left">Mês</th><th className="px-4 py-2 text-right">Receitas</th><th className="px-4 py-2 text-right">Despesas</th><th className="px-4 py-2 text-right">Resultado</th></tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {rows.map((row) => (
-              <tr key={row.referenceMonth}>
-                <td className="px-4 py-2 font-bold text-slate-800">{shortMonth(row.referenceMonth)}</td>
-                <td className="px-4 py-2 text-right text-emerald-700">{formatMoney(row.incomeAmountMinor, currency, locale)}</td>
-                <td className="px-4 py-2 text-right text-rose-700">{formatMoney(row.expenseAmountMinor, currency, locale)}</td>
-                <td className={`px-4 py-2 text-right font-extrabold ${row.resultAmountMinor < 0 ? "text-rose-700" : "text-emerald-700"}`}>{formatMoney(row.resultAmountMinor, currency, locale)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
     </section>
   );
 }

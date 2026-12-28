@@ -21,6 +21,7 @@ import { currentIsoDate } from "@/utils/dates";
 
 export type AccountMutationInput = {
   name: string;
+  logoUrl: string | null;
   type: Extract<
     AccountType,
     "checking" | "savings" | "investment" | "cash" | "other"
@@ -41,7 +42,9 @@ export async function listCurrentUserAccounts() {
     .order("archived_at", { ascending: true, nullsFirst: true })
     .order("name", { ascending: true });
 
-  return { accounts: data ?? [], hasError: Boolean(error) };
+  const logos = await supabase.from("accounts").select("id, logo_url").eq("user_id", user.id);
+  const logoById = new Map((logos.data ?? []).map((row) => [row.id, row.logo_url]));
+  return { accounts: (data ?? []).map((account) => ({ ...account, logo_url: logoById.get(account.id) ?? null })), hasError: Boolean(error) };
 }
 
 export async function getCurrentUserAccount(id: string) {
@@ -53,7 +56,8 @@ export async function getCurrentUserAccount(id: string) {
     .eq("id", id)
     .maybeSingle();
 
-  return { account: data, hasError: Boolean(error) };
+  const logo = await supabase.from("accounts").select("logo_url").eq("user_id", user.id).eq("id", id).maybeSingle();
+  return { account: data ? { ...data, logo_url: logo.data?.logo_url ?? null } : null, hasError: Boolean(error) };
 }
 
 export async function getCurrentUserAccountHub(id: string) {
@@ -328,7 +332,7 @@ export async function getCurrentUserAccountHub(id: string) {
   );
 
   return {
-    account: accountResult.data,
+    account: accountResult.data ? { ...accountResult.data, logo_url: (await supabase.from("accounts").select("logo_url").eq("user_id", user.id).eq("id", id).maybeSingle()).data?.logo_url ?? null } : null,
     registerEntries,
     balanceSummary,
     statementHasError,
@@ -350,7 +354,7 @@ export async function getCurrentUserAccountHub(id: string) {
 
 export async function createCurrentUserAccount(input: AccountMutationInput) {
   const { supabase, user } = await requireUser();
-  const { error } = await supabase.from("accounts").insert({
+  const accountValues = {
     user_id: user.id,
     name: input.name,
     type: input.type,
@@ -359,7 +363,11 @@ export async function createCurrentUserAccount(input: AccountMutationInput) {
     opening_balance_minor: input.openingBalanceMinor,
     opening_balance_date: input.openingBalanceDate,
     tax_deductible_pension: input.taxDeductiblePension,
-  });
+  };
+  let { error } = await supabase.from("accounts").insert({ ...accountValues, logo_url: input.logoUrl });
+  if (input.logoUrl === null && error?.message.includes("logo_url") && ["42703", "PGRST204"].includes(error.code)) {
+    ({ error } = await supabase.from("accounts").insert(accountValues));
+  }
 
   return error
     ? { ok: false as const, message: "Não foi possível cadastrar a conta." }
@@ -368,9 +376,7 @@ export async function createCurrentUserAccount(input: AccountMutationInput) {
 
 export async function updateCurrentUserAccount(id: string, input: AccountMutationInput) {
   const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from("accounts")
-    .update({
+  const accountValues = {
       name: input.name,
       type: input.type,
       context: input.context,
@@ -378,11 +384,18 @@ export async function updateCurrentUserAccount(id: string, input: AccountMutatio
       opening_balance_minor: input.openingBalanceMinor,
       opening_balance_date: input.openingBalanceDate,
       tax_deductible_pension: input.taxDeductiblePension,
-    })
+  };
+  let { data, error } = await supabase
+    .from("accounts")
+    .update({ ...accountValues, logo_url: input.logoUrl })
     .eq("user_id", user.id)
     .eq("id", id)
     .select("id")
     .maybeSingle();
+  if (input.logoUrl === null && error?.message.includes("logo_url") && ["42703", "PGRST204"].includes(error.code)) {
+    ({ data, error } = await supabase.from("accounts").update(accountValues)
+      .eq("user_id", user.id).eq("id", id).select("id").maybeSingle());
+  }
 
   return error || !data
     ? { ok: false as const, message: "Não foi possível atualizar a conta." }

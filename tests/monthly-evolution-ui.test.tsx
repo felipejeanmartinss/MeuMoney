@@ -12,5 +12,5 @@ it("shows deficits above 100%, keeps exact amounts, and avoids percentages witho
   expect(html).toContain("120%");
   expect(html).toContain("120,00");
   expect(html).not.toMatch(/NaN|Infinity/);
-  expect(html).toContain("Valores por mês");
+  expect(html).not.toContain("Valores por mês");
 });

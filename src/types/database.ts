@@ -146,6 +146,7 @@ export type Account = {
   id: string;
   user_id: string;
   name: string;
+  logo_url?: string | null;
   type: AccountType;
   context: FinancialContext;
   currency: SupportedCurrency;
@@ -251,6 +252,7 @@ export type CreditCard = {
   id: string;
   user_id: string;
   name: string;
+  logo_url?: string | null;
   issuer: string;
   brand: CreditCardBrand;
   last_four_digits: string;
@@ -1007,6 +1009,7 @@ export type Database = {
           id?: string;
           user_id: string;
           name: string;
+          logo_url?: string | null;
           type: AccountType;
           context: FinancialContext;
           currency?: SupportedCurrency;
@@ -1174,6 +1177,7 @@ export type Database = {
           id?: string;
           user_id: string;
           name: string;
+          logo_url?: string | null;
           issuer: string;
           brand: CreditCardBrand;
           last_four_digits: string;
