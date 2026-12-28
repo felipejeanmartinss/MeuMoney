@@ -112,7 +112,7 @@ function ReconciliationControl({
         type="submit"
         aria-label={`${reconciled ? "Desmarcar" : "Marcar"} ${entry.description} como reconciliado`}
         aria-pressed={reconciled}
-        className={`inline-flex size-7 items-center justify-center rounded border text-[0.7rem] font-black transition ${
+        className={`inline-flex size-6 items-center justify-center rounded border text-[0.7rem] font-black transition ${
           reconciled
             ? "border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800"
             : "border-slate-300 bg-white text-slate-600 hover:border-emerald-600 hover:text-emerald-700"
@@ -264,7 +264,7 @@ export function AccountRegister({
       ) : (
         <>
           <div className="hidden overflow-x-auto md:block">
-            <table data-sortable="false" className="w-full min-w-[1080px] table-fixed border-collapse text-[0.82rem]">
+            <table data-sortable="false" className="w-full min-w-[1080px] table-fixed border-collapse text-[0.8rem] tabular-nums [&_td]:py-0.5 [&_th]:py-1 [&_tbody_tr:nth-child(even)]:bg-slate-50/60">
               <caption className="sr-only">
                 Movimentações da conta, das mais recentes para as mais antigas
               </caption>

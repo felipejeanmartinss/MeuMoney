@@ -1,6 +1,6 @@
 import { PageHeader } from "@/components/layout/page-header";
 import Link from "next/link";
-import { toggleAccountStatus } from "@/app/actions/accounts";
+import { BankMark } from "@/components/accounts/bank-mark";
 import { ACCOUNT_TYPE_LABELS, CONTEXT_LABELS } from "@/domain/accounts";
 import { summarizeNextCreditCardInvoices } from "@/domain/credit-cards";
 import { formatMoney } from "@/domain/money";
@@ -23,9 +23,8 @@ const messages: Record<string, string> = {
   deleted: "Conta inativa e seu histórico foram excluídos definitivamente.",
 };
 
-function OverviewColumns({ cards = false }: { cards?: boolean }) {
-  // Cards have no update date; the issuer occupies both descriptive columns.
-  const widths = cards ? [26, 32, 15, 15, 12] : [26, 18, 14, 15, 15, 12];
+function OverviewColumns() {
+  const widths = [26, 18, 14, 15, 15, 12];
   return <colgroup>{widths.map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>;
 }
 
@@ -60,7 +59,7 @@ function CurrencyTotals({
       {totals.map(([currency, value]) => (
         <span
           key={currency}
-          className="rounded-full bg-slate-100 px-3 py-1 text-sm font-bold text-slate-800"
+          className="text-right tabular-nums text-sm font-medium text-slate-800"
         >
           {formatMoney(value, currency)}
         </span>
@@ -108,22 +107,6 @@ function AccountBalanceTotals({ accounts }: { accounts: AccountBalance[] }) {
   );
 }
 
-function AccountStatusAction({ account }: { account: AccountBalance }) {
-  const archived = Boolean(account.archived_at);
-  return (
-    <form action={toggleAccountStatus}>
-      <input type="hidden" name="id" value={account.id} />
-      <input type="hidden" name="archive" value={archived ? "false" : "true"} />
-      <button
-        type="submit"
-        className="min-h-10 rounded-lg px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100"
-      >
-        {archived ? "Reativar" : "Inativar"}
-      </button>
-    </form>
-  );
-}
-
 function AccountGroup({
   title,
   description,
@@ -138,10 +121,10 @@ function AccountGroup({
       open
       className="group min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white"
     >
-      <summary className="flex cursor-pointer list-none flex-col gap-2 border-b border-slate-200 px-3 py-2.5 marker:hidden sm:flex-row sm:items-center sm:justify-between">
+      <summary className="flex cursor-pointer list-none flex-col gap-2 border-b border-slate-200 px-3 py-1.5 marker:hidden sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-slate-950">{title}</h2>
-          <p className="text-xs text-slate-600">{description}</p>
+          <p className="sr-only">{description}</p>
         </div>
         <AccountBalanceTotals accounts={accounts} />
       </summary>
@@ -153,7 +136,7 @@ function AccountGroup({
       ) : (
         <>
           <div className="hidden overflow-x-auto md:block">
-            <table className="min-w-[50rem] w-full table-fixed border-collapse text-left text-sm tabular-nums [overflow-wrap:anywhere] [&_td]:px-3">
+            <table className="[&_td]:py-1 [&_th]:py-1 min-w-[50rem] w-full table-fixed border-collapse text-left text-sm tabular-nums [overflow-wrap:anywhere] [&_td]:px-3">
               <OverviewColumns />
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
@@ -173,11 +156,9 @@ function AccountGroup({
                         href={`/accounts/${account.id}`}
                         className="font-bold text-slate-950 hover:text-emerald-700"
                       >
-                        {account.name}
+                        <BankMark id={account.id} name={account.name} />{account.name}
                       </Link>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {CONTEXT_LABELS[account.context]}
-                      </p>
+
                     </td>
                     <td className="px-4 py-2 text-slate-600">
                       {ACCOUNT_TYPE_LABELS[account.type]}
@@ -212,15 +193,7 @@ function AccountGroup({
                     <td className="px-3 py-2">
                       <div className="flex items-center justify-end gap-1">
                         {account.archived_at && <span className="rounded bg-slate-100 px-2 text-xs text-slate-600">Inativa</span>}
-                        <AccountStatusAction account={account} />
-                        {account.archived_at ? (
-                          <Link
-                            href={`/accounts/${account.id}/edit#delete-account`}
-                            className="min-h-10 rounded-lg px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
-                          >
-                            Excluir
-                          </Link>
-                        ) : null}
+
                       </div>
                     </td>
                   </tr>
@@ -238,7 +211,7 @@ function AccountGroup({
                       href={`/accounts/${account.id}`}
                       className="font-extrabold text-slate-950"
                     >
-                      {account.name}
+                      <BankMark id={account.id} name={account.name} />{account.name}
                     </Link>
                     <p className="text-xs text-slate-500">
                       {ACCOUNT_TYPE_LABELS[account.type]} ·{" "}
@@ -277,15 +250,7 @@ function AccountGroup({
                   <span className="text-xs text-slate-500">
                     Atualizada em {formatDate(account.updated_at)}
                   </span>
-                  <AccountStatusAction account={account} />
-                  {account.archived_at ? (
-                    <Link
-                      href={`/accounts/${account.id}/edit#delete-account`}
-                      className="min-h-10 rounded-lg px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
-                    >
-                      Excluir
-                    </Link>
-                  ) : null}
+
                 </div>
               </article>
             ))}
@@ -318,12 +283,12 @@ function CardsGroup({
 
   return (
     <details open className="group min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <summary className="flex cursor-pointer list-none flex-col gap-2 border-b border-slate-200 px-3 py-2.5 marker:hidden sm:flex-row sm:items-center sm:justify-between">
+      <summary className="flex cursor-pointer list-none flex-col gap-2 border-b border-slate-200 px-3 py-1.5 marker:hidden sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-slate-950">
             Cartões de crédito
           </h2>
-          <p className="text-xs text-slate-600">Faturas a pagar e parcelas futuras ainda não pagas.</p>
+          <p className="sr-only">Faturas a pagar e parcelas futuras ainda não pagas.</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-3">
           <div>
@@ -348,13 +313,13 @@ function CardsGroup({
       ) : (
         <>
           <div className="hidden overflow-x-auto md:block">
-            <table className="min-w-[50rem] w-full table-fixed border-collapse text-left text-sm tabular-nums [overflow-wrap:anywhere]">
-              <OverviewColumns cards />
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Cartão</th><th className="px-3 py-2">Emissor</th><th className="px-3 py-2 text-right">Próxima fatura</th><th className="px-3 py-2 text-right">Comprometido</th><th className="px-3 py-2 text-right">Situação</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">{cards.map((card) => <tr key={card.id} className="hover:bg-emerald-50/40"><td className="px-3 py-2"><Link href={`/credit-cards/${card.id}`} className="font-bold text-slate-950 hover:text-emerald-700">{card.name}</Link><p className="text-xs text-slate-500">final {card.last_four_digits}</p></td><td className="px-3 py-2 text-slate-600">{card.issuer}</td><td className="px-3 py-2 text-right font-semibold text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</td><td className="px-3 py-2 text-right font-semibold">{formatMoney(card.used_limit, card.currency)}</td><td className="px-3 py-2 text-right">{!card.is_active && <span className="rounded bg-slate-100 px-2 text-xs">Inativo</span>}</td></tr>)}</tbody>
+            <table className="[&_td]:py-1 [&_th]:py-1 min-w-[50rem] w-full table-fixed border-collapse text-left text-sm tabular-nums [overflow-wrap:anywhere]">
+              <OverviewColumns />
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Cartão</th><th className="px-3 py-2">Emissor</th><th className="px-3 py-2">Vencimento</th><th className="px-3 py-2 text-right">Próxima fatura</th><th className="px-3 py-2 text-right">Comprometido</th><th className="px-3 py-2 text-right">Situação</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">{cards.map((card) => <tr key={card.id} className="hover:bg-emerald-50/40"><td className="px-3 py-2"><Link href={`/credit-cards/${card.id}`} className="font-bold text-slate-950 hover:text-emerald-700"><BankMark id={card.id} name={card.issuer} />{card.name} <span className="font-normal text-xs text-slate-500">· {card.last_four_digits}</span></Link></td><td className="px-3 py-2 text-slate-600">{card.issuer}</td><td className="px-3 text-slate-600">Dia {card.due_day}</td><td className="px-3 py-2 text-right font-semibold text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</td><td className="px-3 py-2 text-right font-semibold">{formatMoney(card.used_limit, card.currency)}</td><td className="px-3 py-2 text-right">{!card.is_active && <span className="rounded bg-slate-100 px-2 text-xs">Inativo</span>}</td></tr>)}</tbody>
             </table>
           </div>
-          <div className="divide-y divide-slate-100 md:hidden">{cards.map((card) => <Link key={card.id} href={`/credit-cards/${card.id}`} className="block p-3 hover:bg-emerald-50/40"><div className="flex items-start justify-between gap-2"><div><p className="font-bold text-slate-950">{card.name}</p><p className="text-xs text-slate-500">{card.issuer} · final {card.last_four_digits}</p></div>{!card.is_active && <span className="text-xs text-slate-600">Inativo</span>}</div><div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs"><span>Próxima <strong className="text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</strong></span><span>Comprometido <strong>{formatMoney(card.used_limit, card.currency)}</strong></span></div></Link>)}</div>
+          <div className="divide-y divide-slate-100 md:hidden">{cards.map((card) => <Link key={card.id} href={`/credit-cards/${card.id}`} className="block p-3 hover:bg-emerald-50/40"><div className="flex items-start justify-between gap-2"><div><p className="font-bold text-slate-950"><BankMark id={card.id} name={card.issuer} />{card.name}</p><p className="text-xs text-slate-500">{card.issuer} · final {card.last_four_digits} · vence dia {card.due_day}</p></div>{!card.is_active && <span className="text-xs text-slate-600">Inativo</span>}</div><div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs"><span>Próxima <strong className="text-rose-700">{formatMoney(nextInvoiceByCard.get(card.id) ?? 0, card.currency)}</strong></span><span>Comprometido <strong>{formatMoney(card.used_limit, card.currency)}</strong></span></div></Link>)}</div>
         </>
       )}
     </details>
@@ -392,17 +357,44 @@ export default async function AccountsPage({
 
   return (
     <main className="app-page">
-      <PageHeader title="Contas" description="Saldos e faturas por moeda." actions={
-        <div className="flex flex-wrap gap-2">
+      <PageHeader title="Contas"  actions={
+        <div className="flex flex-wrap items-center gap-2">
+      <nav
+        aria-label="Filtro de situação das contas"
+        className="flex w-fit rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
+      >
+        <Link
+          href="/accounts"
+          aria-current={!showAll ? "page" : undefined}
+          className={`rounded-lg px-3 py-1 text-sm font-semibold ${
+            !showAll
+              ? "bg-slate-950 text-white"
+              : "text-slate-600 hover:bg-slate-100"
+          }`}
+        >
+          Somente ativas
+        </Link>
+        <Link
+          href="/accounts?status=all"
+          aria-current={showAll ? "page" : undefined}
+          className={`rounded-lg px-3 py-1 text-sm font-semibold ${
+            showAll
+              ? "bg-slate-950 text-white"
+              : "text-slate-600 hover:bg-slate-100"
+          }`}
+        >
+          Todas
+        </Link>
+      </nav>
           <Link
             href="/credit-cards/new"
-            className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-4 font-bold text-slate-800 hover:bg-slate-50"
+            className="inline-flex min-h-8 items-center rounded-lg border border-slate-300 bg-white px-4 font-bold text-slate-800 hover:bg-slate-50"
           >
             Novo cartão
           </Link>
           <Link
             href="/accounts/new"
-            className="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 font-bold text-white shadow-sm hover:bg-emerald-800"
+            className="inline-flex min-h-8 items-center rounded-lg bg-emerald-700 px-4 font-bold text-white shadow-sm hover:bg-emerald-800"
           >
             Nova conta
           </Link>
@@ -431,33 +423,7 @@ export default async function AccountsPage({
         </p>
       ) : null}
 
-      <nav
-        aria-label="Filtro de situação das contas"
-        className="flex w-fit rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
-      >
-        <Link
-          href="/accounts"
-          aria-current={!showAll ? "page" : undefined}
-          className={`rounded-lg px-4 py-2 text-sm font-bold ${
-            !showAll
-              ? "bg-slate-950 text-white"
-              : "text-slate-600 hover:bg-slate-100"
-          }`}
-        >
-          Somente ativas
-        </Link>
-        <Link
-          href="/accounts?status=all"
-          aria-current={showAll ? "page" : undefined}
-          className={`rounded-lg px-4 py-2 text-sm font-bold ${
-            showAll
-              ? "bg-slate-950 text-white"
-              : "text-slate-600 hover:bg-slate-100"
-          }`}
-        >
-          Todas
-        </Link>
-      </nav>
+
 
       <div className="grid gap-3">
         <AccountGroup
