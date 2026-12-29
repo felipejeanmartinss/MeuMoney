@@ -35,4 +35,24 @@ describe("siglas de contas e cartões", () => {
       await db.close();
     }
   }, 15000);
+
+  it("permite gravar sigla e previdência sem abrir outras colunas", async () => {
+    const db = new PGlite();
+    try {
+      await db.exec(`create role authenticated;
+        create table public.accounts (id integer primary key, badge_text text, tax_deductible_pension boolean, protected_value text);
+        create table public.credit_cards (id integer primary key, badge_text text, protected_value text);
+        grant select on public.accounts, public.credit_cards to authenticated;`);
+      await db.exec(readFileSync("supabase/migrations/20261229002908_allow_account_card_badge_edits.sql", "utf8"));
+      const result = await db.query<{ account_badge: boolean; account_pension: boolean; card_badge: boolean; protected_value: boolean }>(`
+        select
+          has_column_privilege('authenticated', 'public.accounts', 'badge_text', 'UPDATE') as account_badge,
+          has_column_privilege('authenticated', 'public.accounts', 'tax_deductible_pension', 'UPDATE') as account_pension,
+          has_column_privilege('authenticated', 'public.credit_cards', 'badge_text', 'UPDATE') as card_badge,
+          has_column_privilege('authenticated', 'public.accounts', 'protected_value', 'UPDATE') as protected_value`);
+      expect(result.rows[0]).toEqual({ account_badge: true, account_pension: true, card_badge: true, protected_value: false });
+    } finally {
+      await db.close();
+    }
+  }, 15000);
 });
