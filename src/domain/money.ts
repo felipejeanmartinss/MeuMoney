@@ -72,3 +72,11 @@ export function minorUnitsToInput(amountMinor: number): string {
   const cents = String(absolute % 100).padStart(2, "0");
   return `${sign}${units},${cents}`;
 }
+
+export function formatMinorUnitsPtBr(amountMinor: number): string {
+  const safeAmount = assertMinorUnits(amountMinor);
+  const absolute = Math.abs(safeAmount);
+  const whole = Math.floor(absolute / 100);
+  const cents = String(absolute % 100).padStart(2, "0");
+  return `${safeAmount < 0 ? "-" : ""}${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(whole)},${cents}`;
+}

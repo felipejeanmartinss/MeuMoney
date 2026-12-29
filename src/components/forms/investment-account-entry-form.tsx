@@ -79,8 +79,7 @@ export function InvestmentAccountEntryForm({
   if (accounts.length === 0) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-        Cadastre ou reative uma conta do tipo Investimento antes de registrar
-        aplicações e liquidações.
+        Cadastre ou reative uma conta corrente, poupança ou de investimento antes de registrar aplicações e liquidações.
       </div>
     );
   }
@@ -94,11 +93,11 @@ export function InvestmentAccountEntryForm({
       <div className="flex flex-wrap gap-3 rounded-lg bg-slate-50 p-3 text-sm">
         <Link className="font-semibold text-emerald-700 underline" href={`/transfers/new?planned=1&destinationAccountId=${accountId}`}>Programar transferência para investimento</Link>
         <Link className="font-semibold text-emerald-700 underline" href={`/recurring-transactions/transfers/new?destinationAccountId=${accountId}`}>Criar aporte recorrente</Link>
-        <p className="w-full text-xs text-slate-600">Para previdência ou investimentos, escolha a conta de origem e a conta de investimento. A previsão não é um rendimento nem uma aplicação já realizada; após confirmar, vincule a entrada à posição pelo extrato.</p>
+        <p className="w-full text-xs text-slate-600">Use uma transferência quando o dinheiro realmente passar por duas contas. Se a aplicação sair diretamente da conta corrente, registre o aporte nessa mesma conta; ele será vinculado à posição sem conta intermediária.</p>
       </div>
 
       <div className={`grid sm:grid-cols-2 ${compact ? "gap-3" : "gap-5"}`}>
-        <Field label="Conta de investimento" error={state.fieldErrors?.accountId?.[0]} compact={compact}>
+        <Field label="Conta da movimentação" error={state.fieldErrors?.accountId?.[0]} compact={compact}>
           <select
             className={inputClass(Boolean(state.fieldErrors?.accountId), compact)}
             name="accountId"

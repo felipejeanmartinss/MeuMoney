@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CreditCardPurchaseForm } from "@/components/forms/credit-card-purchase-form";
+import { moveCreditCardPurchaseToNextInvoice } from "@/app/actions/credit-cards";
 import { minorUnitsToInput } from "@/domain/money";
 import {
   getCreditCardPurchaseFormOptions,
@@ -30,9 +31,9 @@ export default async function EditCreditCardPurchasePage({
           Editar lançamento
         </h1>
         <p className="mt-2 text-slate-600">
-          Alterações estruturais são bloqueadas se alguma fatura envolvida já
-          já tiver sido paga. Em faturas ainda não pagas, a data pode ser
-          corrigida e o lançamento será realocado para o ciclo correto.
+          Valor, data e parcelas de faturas pagas ficam protegidos. Você ainda
+          pode corrigir a descrição, categoria e observações. Em faturas não
+          pagas, a data pode ser corrigida sem perder o histórico da compra.
         </p>
       </div>
       <section className="rounded-2xl border bg-white p-6 shadow-sm sm:p-8">
@@ -69,6 +70,14 @@ export default async function EditCreditCardPurchasePage({
           }
         />
       </section>
+      {purchase.entry_kind === "purchase" && !purchase.is_recurring && !purchase.recurring_source_purchase_id && installments.length > 0 && installments.every((item) => item.status !== "paid") ? (
+        <form action={moveCreditCardPurchaseToNextInvoice} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-4">
+          <input type="hidden" name="cardId" value={card.id} />
+          <input type="hidden" name="purchaseId" value={purchase.id} />
+          <p className="text-sm text-slate-600">O emissor lançou esta compra na fatura seguinte? Mova todas as parcelas, preservando a data real da compra.</p>
+          <button className="rounded-lg border border-emerald-700 px-3 py-2 text-sm font-semibold text-emerald-800">Mover para a fatura seguinte</button>
+        </form>
+      ) : null}
     </main>
   );
 }

@@ -17,6 +17,8 @@ import {
 import {
   cancelCurrentUserCreditCardPurchase,
   closeCurrentUserCreditCardInvoice,
+  moveCurrentUserCreditCardPurchaseToNextInvoice,
+  reopenCurrentUserCreditCardInvoice,
   openCurrentUserZeroCreditCardInvoice,
   createCurrentUserCreditCard,
   createCurrentUserCreditCardPurchase,
@@ -192,6 +194,24 @@ export async function cancelCreditCardPurchase(formData: FormData) {
       result.ok ? "purchase-cancelled" : "purchase-error"
     }`,
   );
+}
+
+export async function moveCreditCardPurchaseToNextInvoice(formData: FormData) {
+  const cardId = creditCardIdSchema.safeParse(formData.get("cardId"));
+  const purchaseId = creditCardPurchaseIdSchema.safeParse(formData.get("purchaseId"));
+  if (!cardId.success || !purchaseId.success) redirect("/credit-cards?message=purchase-error");
+  const result = await moveCurrentUserCreditCardPurchaseToNextInvoice(purchaseId.data);
+  revalidateCardPaths(cardId.data);
+  redirect(`/credit-cards/${cardId.data}?message=${result.ok ? "purchase-moved" : "purchase-error"}`);
+}
+
+export async function reopenCreditCardInvoice(formData: FormData) {
+  const cardId = creditCardIdSchema.safeParse(formData.get("cardId"));
+  const invoiceId = creditCardInvoiceIdSchema.safeParse(formData.get("invoiceId"));
+  if (!cardId.success || !invoiceId.success) redirect("/credit-cards?message=invoice-error");
+  const result = await reopenCurrentUserCreditCardInvoice(invoiceId.data);
+  revalidateCardPaths(cardId.data);
+  redirect(`/credit-cards/${cardId.data}/invoices/${invoiceId.data}?message=${result.ok ? "invoice-opened" : "invoice-error"}`);
 }
 
 export async function closeCreditCardInvoice(formData: FormData) {

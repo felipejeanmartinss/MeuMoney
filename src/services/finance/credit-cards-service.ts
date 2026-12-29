@@ -125,7 +125,13 @@ function mutationErrorMessage(error: { message?: string } | null) {
     return "Informe um valor de parcela maior que zero.";
   }
   if (message.includes("purchase_cancellation_locked")) {
-    return "A compra não pode ser cancelada após o fechamento ou pagamento.";
+    return "A compra não pode ser excluída depois que alguma parcela foi paga.";
+  }
+  if (message.includes("invoice_not_reopenable")) {
+    return "Esta fatura já foi paga e não pode ser reaberta.";
+  }
+  if (message.includes("recurring_purchase_cannot_move")) {
+    return "Uma cobrança recorrente precisa ser ajustada pela recorrência de origem.";
   }
   if (message.includes("invoice_not_payable")) {
     return "A fatura precisa estar fechada e possuir valor para ser paga.";
@@ -533,6 +539,58 @@ export async function updateCurrentUserCreditCardPurchase(
     purchase_notes: input.notes,
     purchase_entry_kind: input.entryKind,
     target_invoice_id: input.targetInvoiceId ?? null,
+  });
+  if (!error) return { ok: true as const };
+  if (!error.message?.toLowerCase().includes("purchase_structure_locked")) {
+    return { ok: false as const, message: mutationErrorMessage(error) };
+  }
+  // Paid invoices preserve every financial field. A metadata-only correction
+  // may still change the description, notes and expense classification.
+  const { supabase: reader, user } = await requireUser();
+  const [purchaseResult, installmentsResult] = await Promise.all([
+    reader.from("credit_card_purchases").select(purchaseColumns)
+      .eq("user_id", user.id).eq("id", purchaseId).maybeSingle(),
+    reader.from("credit_card_installments").select(installmentColumns)
+      .eq("user_id", user.id).eq("purchase_id", purchaseId)
+      .order("installment_number"),
+  ]);
+  const purchase = purchaseResult.data;
+  const installments = installmentsResult.data ?? [];
+  const financialsUnchanged = Boolean(purchase && !purchaseResult.error && !installmentsResult.error
+    && coerceMinorUnits(purchase.total_amount) === input.totalAmount
+    && purchase.purchase_date === input.purchaseDate
+    && purchase.installment_count === input.installmentCount
+    && purchase.entry_kind === input.entryKind
+    && purchase.is_recurring === input.isRecurring
+    && installments.length === input.installmentAmounts.length
+    && installments.every((row, index) => coerceMinorUnits(row.amount) === input.installmentAmounts[index])
+    && (input.targetInvoiceId === null || input.targetInvoiceId === undefined || installments[0]?.invoice_id === input.targetInvoiceId));
+  if (!financialsUnchanged) return { ok: false as const, message: mutationErrorMessage(error) };
+  const details = await reader.rpc("update_credit_card_purchase_details", {
+    target_purchase_id: purchaseId,
+    target_category_id: input.categoryId,
+    target_description: input.description,
+    target_notes: input.notes,
+  });
+  return details.error
+    ? { ok: false as const, message: mutationErrorMessage(details.error) }
+    : { ok: true as const };
+}
+
+export async function moveCurrentUserCreditCardPurchaseToNextInvoice(purchaseId: string) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("move_credit_card_purchase_to_next_invoice", {
+    target_purchase_id: purchaseId,
+  });
+  return error
+    ? { ok: false as const, message: mutationErrorMessage(error) }
+    : { ok: true as const };
+}
+
+export async function reopenCurrentUserCreditCardInvoice(invoiceId: string) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("reopen_credit_card_invoice", {
+    target_invoice_id: invoiceId,
   });
   return error
     ? { ok: false as const, message: mutationErrorMessage(error) }

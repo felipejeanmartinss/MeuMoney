@@ -566,7 +566,7 @@ export async function listCurrentUserCompatibleInvestmentAccounts(positionId: st
   if (position.error || !position.data) return { accounts: [], hasError: true };
   const result = await supabase.from("accounts")
     .select("id,name,currency").eq("user_id", user.id)
-    .eq("type", "investment").eq("currency", position.data.currency)
+    .in("type", ["investment", "checking", "savings"]).eq("currency", position.data.currency)
     .eq("context", position.data.context).is("archived_at", null)
     .order("name");
   return { accounts: result.data ?? [], hasError: Boolean(result.error) };
@@ -771,7 +771,7 @@ export async function createCurrentUserInvestmentAccountEntry(
   if (message.includes("invalid_investment_account")) {
     return {
       ok: false as const,
-      message: "Selecione uma conta ativa do tipo Investimento.",
+      message: "Selecione uma conta corrente, poupança ou de investimento ativa.",
     };
   }
   if (message.includes("invalid_new_investment_position")) {

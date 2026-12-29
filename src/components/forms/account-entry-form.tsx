@@ -100,12 +100,12 @@ export function AccountEntryForm({
       {mode === "investment" ? (
         <InvestmentAccountEntryForm
           key="investment"
-          accounts={accounts.filter((account) => account.type === "investment")}
+          accounts={accounts.filter((account) => account.type === "investment" || account.type === "checking" || account.type === "savings")}
           positions={investmentPositions}
           initialAccountId={
             accounts.find(
               (account) =>
-                account.id === accountId && account.type === "investment",
+                account.id === accountId && (account.type === "investment" || account.type === "checking" || account.type === "savings"),
             )?.id
           }
           transactionDate={transactionDate}

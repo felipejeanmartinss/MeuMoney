@@ -44,3 +44,15 @@ export function financingPaymentsByYear(schedule: readonly DatedEntry[], extras:
     year: year || "Sem data de pagamento", report: financingPaymentReport(rows.entries, rows.extras),
   }));
 }
+
+export function financingAnnualComposition(schedule: readonly DatedEntry[], extras: readonly DatedExtra[]) {
+  return financingPaymentsByYear(schedule, extras)
+    .filter(({ year }) => /^\d{4}$/.test(year))
+    .reverse()
+    .map(({ year, report }) => {
+      const amortization = assertMinorUnits(report.lines.slice(0, 3).reduce((sum, [, amount]) => sum + amount, 0));
+      const interest = report.lines[3]?.[1] ?? 0;
+      const other = assertMinorUnits(report.total - amortization - interest);
+      return { year, amortization, interest, other, total: report.total };
+    });
+}
