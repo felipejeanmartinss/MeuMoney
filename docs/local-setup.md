@@ -25,7 +25,12 @@ deve possuir prefixo `NEXT_PUBLIC_`.
 
 - Site URL local: `http://localhost:3000`.
 - Redirect URLs locais: `http://localhost:3000/**` e `http://127.0.0.1:3000/**`.
-- Adicione também o domínio de produção e previews confiáveis da Vercel.
+- No projeto Supabase hospedado, configure a **Site URL** com o endereço HTTPS
+  de produção, nunca com `localhost`. Mantenha os endereços locais apenas em
+  **Redirect URLs** para desenvolvimento.
+- Adicione o callback de produção (`https://<domínio>/auth/callback`) às
+  **Redirect URLs**, além dos previews confiáveis da Vercel. Sem isso, links de
+  confirmação e recuperação podem voltar para `localhost` no celular.
 - Ative confirmação de e-mail para validar o fluxo completo.
 - No plano gratuito, a proteção do Supabase contra credenciais vazadas não está
   disponível. O MVP exige 12 caracteres e bloqueia algumas senhas triviais,

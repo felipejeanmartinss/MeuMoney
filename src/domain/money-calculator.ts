@@ -11,7 +11,7 @@ function divideRounded(numerator: bigint, denominator: bigint) {
 
 /** Decimal operands are evaluated as fixed-point hundredths; no floating-point money. */
 export function evaluateMoneyExpression(expression: string): number {
-  const normalized = expression.replace(/[×xX]/g, "*").replace(/[÷]/g, "/").replace(/\s+/g, "");
+  const normalized = expression.replace(/[×xX]/g, "*").replace(/[÷]/g, "/").replace(/−/g, "-").replace(/\s+/g, "");
   const parts = normalized.match(/(?:^|[+*/-])-?\d+(?:[,.]\d{1,2})?|[+*/-]/g);
   if (!parts || parts.join("") !== normalized) throw new Error("Informe uma conta válida.");
   const tokens = normalized.match(/\d+(?:[,.]\d{1,2})?|[+*/-]/g);

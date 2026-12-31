@@ -154,6 +154,7 @@
 - Saldo por conta representa a posição atual, derivada do saldo inicial e de movimentações realizadas. Ele não é reconstruído para o encerramento do mês histórico selecionado.
 - A evolução apresenta o mês selecionado e os cinco meses anteriores, preenchendo meses sem movimento com zero.
 - Próximas recorrências exibem apenas modelos ativos, não encerrados e com próxima ocorrência a partir da data atual.
+- O resumo de entradas e saídas em Recorrências considera, por padrão, todas as ocorrências ativas e faturas com vencimento nos próximos 30 dias; o filtro por mês troca esse horizonte pelo mês selecionado. Recorrências semanais podem contribuir com mais de uma ocorrência, enquanto vencimentos posteriores não entram no resumo.
 - Faturas abertas, fechadas ou vencidas permanecem visíveis até o pagamento. Uma fatura aberta ou fechada cuja data de vencimento passou recebe estado visual Vencida.
 - O dashboard é somente leitura; suas consultas respeitam RLS e são limitadas no servidor antes da renderização.
 

@@ -15,7 +15,8 @@ import {
 import type { CategoryGroupItem } from "@/domain/categories";
 import type { CreditCardTransferDestination } from "@/domain/transfers";
 import { findSimilarPendingRecurrence, type PendingRecurrenceMatch } from "@/domain/account-register";
-import { parseMoneyInputToMinor } from "@/domain/money";
+import { minorUnitsToInput, parseMoneyInputToMinor } from "@/domain/money";
+import { evaluateMoneyExpression } from "@/domain/money-calculator";
 import { CategoryCombobox } from "./category-combobox";
 import { Field, FormMessage, inputClass, SubmitButton } from "./form-controls";
 import {
@@ -111,6 +112,20 @@ export function TransactionForm({
   const ruleMatchInputRef = useRef<HTMLInputElement>(null);
   const confirmationChoice = useRef<"same" | "separate" | null>(null);
   const [pendingMatch, setPendingMatch] = useState<PendingRecurrenceMatch | null>(null);
+  const [amountInput, setAmountInput] = useState(values.amountMinor ?? "");
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
+  const [calculation, setCalculation] = useState("");
+  const [calculatorError, setCalculatorError] = useState("");
+
+  function applyCalculation() {
+    try {
+      setAmountInput(minorUnitsToInput(evaluateMoneyExpression(calculation)));
+      setCalculatorError("");
+      setCalculatorOpen(false);
+    } catch (error) {
+      setCalculatorError(error instanceof Error ? error.message : "Informe uma conta válida.");
+    }
+  }
 
   function interceptPotentialDuplicate(event: React.FormEvent<HTMLFormElement>) {
     if (values.id || !pendingRecurrences.length) return;
@@ -310,7 +325,7 @@ export function TransactionForm({
             <button
               type="button"
               onClick={() => setQuickCreateOpen(true)}
-              className={`${compact ? "min-h-8 text-xs" : "min-h-10 text-sm"} justify-self-start rounded-lg px-2 font-bold text-blue-700 hover:bg-blue-50`}
+              className={`${compact ? "min-h-5 px-0 text-[11px]" : "min-h-10 px-2 text-sm"} justify-self-start rounded-lg font-bold text-blue-700 hover:bg-blue-50`}
             >
               {compact ? "+ Categoria" : "+ Criar categoria ou subcategoria"}
             </button>
@@ -320,15 +335,19 @@ export function TransactionForm({
 
       <div className={`grid sm:grid-cols-3 ${compact ? "gap-2" : "gap-5"}`}>
         <Field label="Valor" error={state.fieldErrors?.amountMinor?.[0]} compact={compact}>
-          <input
-            className={inputClass(Boolean(state.fieldErrors?.amountMinor), compact)}
-            name="amountMinor"
-            defaultValue={values.amountMinor}
-            inputMode="decimal"
-            placeholder="0,00"
-            required
-            aria-invalid={Boolean(state.fieldErrors?.amountMinor)}
-          />
+          <span className="relative block">
+            <input
+              className={`${inputClass(Boolean(state.fieldErrors?.amountMinor), compact)} pr-12`}
+              name="amountMinor"
+              value={amountInput}
+              onChange={(event) => setAmountInput(event.target.value)}
+              inputMode="decimal"
+              placeholder="0,00"
+              required
+              aria-invalid={Boolean(state.fieldErrors?.amountMinor)}
+            />
+            <button type="button" aria-label="Abrir calculadora do valor" title="Calculadora" onClick={() => { setCalculation(amountInput === "0,00" ? "" : amountInput); setCalculatorError(""); setCalculatorOpen(true); }} className="absolute inset-y-0 right-1 my-auto h-8 w-9 rounded-md text-lg font-bold text-slate-600 hover:bg-slate-100">⌗</button>
+          </span>
         </Field>
 
         <Field label="Data" error={state.fieldErrors?.transactionDate?.[0]} compact={compact}>
@@ -382,6 +401,17 @@ export function TransactionForm({
               <button type="button" onClick={() => confirmPotentialDuplicate("separate")} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800">Não, criar separado</button>
               <button type="button" onClick={() => confirmPotentialDuplicate("same")} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-bold text-white">Sim, é o mesmo</button>
             </div>
+          </div>
+        </div>
+      ) : null}
+      {calculatorOpen ? (
+        <div role="dialog" aria-modal="true" aria-label="Calculadora do valor" className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/50 p-4">
+          <div className="grid w-full max-w-sm gap-3 rounded-xl bg-white p-4 shadow-2xl">
+            <div className="flex items-center justify-between"><h2 className="font-bold">Calculadora do valor</h2><button type="button" onClick={() => setCalculatorOpen(false)} aria-label="Fechar calculadora" className="rounded-md border px-2 py-1">✕</button></div>
+            <input autoFocus value={calculation} onChange={(event) => setCalculation(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyCalculation(); } }} inputMode="decimal" aria-label="Conta" placeholder="Ex.: 120,00 + 35,90" className={inputClass(Boolean(calculatorError), true)} />
+            {calculatorError ? <p role="alert" className="text-xs text-red-700">{calculatorError}</p> : <p className="text-xs text-slate-500">Use +, −, × ou ÷. O resultado preencherá o valor.</p>}
+            <div className="grid grid-cols-4 gap-1.5">{["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "−", "0", ",", "C", "+"].map((key) => <button key={key} type="button" onClick={() => setCalculation((current) => key === "C" ? "" : current + key)} className="min-h-9 rounded-md border bg-slate-50 font-semibold">{key}</button>)}</div>
+            <button type="button" onClick={applyCalculation} className="min-h-9 rounded-md bg-emerald-700 font-semibold text-white">Usar resultado</button>
           </div>
         </div>
       ) : null}

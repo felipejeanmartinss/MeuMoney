@@ -103,7 +103,7 @@ export function FileImportForm({
             <option value="csv">CSV configurável</option>
             <option value="ofx">OFX estruturado</option>
             <option value="qif">QIF do Microsoft Money</option>
-            <option value="pdf">PDF pesquisável</option>
+            <option value="pdf">PDF</option>
           </select>
         </Field>
 
@@ -331,8 +331,9 @@ export function FileImportForm({
         </div>
       ) : fileType === "pdf" ? (
         <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5 text-sm text-blue-950">
-          O PDF pesquisável será reconhecido por um adaptador versionado. Todos
-          os lançamentos continuam sujeitos à revisão antes da confirmação.
+          O arquivo será analisado para identificar lançamentos. A importação
+          depende de texto extraível e de um modelo de extrato compatível; todos
+          os lançamentos passam por revisão antes da confirmação.
         </div>
       ) : null}
 

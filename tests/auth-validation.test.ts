@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { registerSchema, updatePasswordSchema } from "../src/utils/auth-validation";
+import { getAuthErrorMessage } from "../src/services/auth/auth-service";
 
 describe("auth validation", () => {
   it("accepts a valid registration", () => {
@@ -23,5 +24,11 @@ describe("auth validation", () => {
         passwordConfirmation: "senha12345678",
       }).success,
     ).toBe(false);
+  });
+
+  it("explains when recovery emails are temporarily rate limited", () => {
+    expect(getAuthErrorMessage(new Error("email rate limit exceeded"))).toBe(
+      "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
+    );
   });
 });
