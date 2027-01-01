@@ -149,14 +149,14 @@ export function TransferForm({
   }
 
   return (
-    <form action={formAction} className={`grid ${compact ? "gap-3" : "gap-5"}`}>
+    <form action={formAction} className={`grid ${compact ? "gap-2" : "gap-5"}`}>
       {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
       {returnAccountId ? (
         <input type="hidden" name="returnAccountId" value={returnAccountId} />
       ) : null}
       {state.message ? <FormMessage>{state.message}</FormMessage> : null}
 
-      <div className={`grid sm:grid-cols-2 ${compact ? "gap-3" : "gap-5"}`}>
+      <div className={`grid sm:grid-cols-2 ${compact ? "gap-2" : "gap-5"}`}>
         <Field
           label="Conta de origem"
           error={state.fieldErrors?.sourceAccountId?.[0]}
@@ -247,10 +247,14 @@ export function TransferForm({
 
       <div
         className={`grid ${
-          isCurrencyConversion
-            ? "sm:grid-cols-2 lg:grid-cols-4"
-            : "sm:grid-cols-3"
-        } ${compact ? "gap-3" : "gap-5"}`}
+          compact
+            ? isCurrencyConversion
+              ? "grid-cols-2 gap-2 lg:grid-cols-5"
+              : "grid-cols-2 gap-2 lg:grid-cols-[minmax(7rem,0.8fr)_minmax(9rem,1fr)_minmax(8rem,0.85fr)_minmax(12rem,1.65fr)]"
+            : isCurrencyConversion
+              ? "gap-5 sm:grid-cols-2 lg:grid-cols-4"
+              : "gap-5 sm:grid-cols-3"
+        }`}
       >
         <Field
           label={
@@ -328,6 +332,11 @@ export function TransferForm({
             ))}
           </select>
         </Field>
+        {compact ? (
+          <Field label="Descrição opcional" error={state.fieldErrors?.description?.[0]} compact>
+            <input className={inputClass(Boolean(state.fieldErrors?.description), true)} name="description" defaultValue={values.description} maxLength={180} placeholder="Ex.: Reserva" />
+          </Field>
+        ) : null}
       </div>
 
       {selectedCreditCard ? (
@@ -361,7 +370,7 @@ export function TransferForm({
         </p>
       ) : null}
 
-      <Field
+      {!compact ? <Field
         label="Descrição opcional"
         error={state.fieldErrors?.description?.[0]}
         compact={compact}
@@ -373,7 +382,7 @@ export function TransferForm({
           maxLength={180}
           placeholder="Ex.: Reserva para emergência"
         />
-      </Field>
+      </Field> : null}
 
       <Field label="Observações" error={state.fieldErrors?.notes?.[0]} compact={compact}>
         <textarea

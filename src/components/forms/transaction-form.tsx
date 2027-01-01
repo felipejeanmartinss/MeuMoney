@@ -260,48 +260,22 @@ export function TransactionForm({
           </select>
         </Field> : null}
 
-      <Field label="Descrição" error={state.fieldErrors?.description?.[0]} compact={compact}>
-        <input
-          className={inputClass(Boolean(state.fieldErrors?.description), compact)}
-          name="description"
-          defaultValue={values.description}
-          maxLength={180}
-          placeholder={
-            transactionType === "income"
-              ? "Ex.: Salário"
-              : "Ex.: Compra do supermercado"
-          }
-          required
-          aria-invalid={Boolean(state.fieldErrors?.description)}
-        />
-      </Field>
-
-      <div className={`grid sm:grid-cols-2 ${compact ? "gap-2" : "gap-5"}`}>
-        <Field label="Conta" error={state.fieldErrors?.accountId?.[0]} compact={compact}>
-          <select
-            className={inputClass(Boolean(state.fieldErrors?.accountId), compact)}
-            name="accountId"
-            value={accountId}
-            onChange={(event) => {
-              setAccountId(event.target.value);
-              setCategoryId("");
-            }}
+      <div className={`grid min-w-0 ${compact ? "gap-2 sm:grid-cols-2" : "gap-5"}`}>
+        <Field label="Descrição" error={state.fieldErrors?.description?.[0]} compact={compact}>
+          <input
+            className={inputClass(Boolean(state.fieldErrors?.description), compact)}
+            name="description"
+            defaultValue={values.description}
+            maxLength={180}
+            placeholder={transactionType === "income" ? "Ex.: Salário" : "Ex.: Compra do supermercado"}
             required
-            aria-invalid={Boolean(state.fieldErrors?.accountId)}
-          >
-            <option value="" disabled>
-              Selecione
-            </option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name} · {account.currency}
-              </option>
-            ))}
-          </select>
+            aria-invalid={Boolean(state.fieldErrors?.description)}
+          />
         </Field>
 
+      <div className="relative min-w-0">
         <Field label="Categoria" error={state.fieldErrors?.categoryId?.[0]} compact={compact}>
-          <div className={`grid ${compact ? "gap-1" : "gap-2"}`}>
+          <div className="grid gap-1">
             <CategoryCombobox
               name="categoryId"
               categories={categoryOptions}
@@ -322,18 +296,32 @@ export function TransactionForm({
                 escolher um destino, o formulário muda para Transferência.
               </p>
             ) : null}
-            <button
-              type="button"
-              onClick={() => setQuickCreateOpen(true)}
-              className={`${compact ? "min-h-5 px-0 text-[11px]" : "min-h-10 px-2 text-sm"} justify-self-start rounded-lg font-bold text-blue-700 hover:bg-blue-50`}
-            >
-              {compact ? "+ Categoria" : "+ Criar categoria ou subcategoria"}
-            </button>
+            {!compact ? (
+              <button
+                type="button"
+                onClick={() => setQuickCreateOpen(true)}
+                className="min-h-10 justify-self-start rounded-lg px-2 text-sm font-bold text-blue-700 hover:bg-blue-50"
+              >
+                + Criar categoria ou subcategoria
+              </button>
+            ) : null}
           </div>
         </Field>
+        {compact ? (
+          <button
+            type="button"
+            onClick={() => setQuickCreateOpen(true)}
+            aria-label="Adicionar categoria"
+            title="Adicionar categoria"
+            className="absolute right-0 top-0 grid size-6 place-items-center rounded text-base font-bold leading-none text-blue-700 hover:bg-blue-50"
+          >
+            +
+          </button>
+        ) : null}
+        </div>
       </div>
 
-      <div className={`grid sm:grid-cols-3 ${compact ? "gap-2" : "gap-5"}`}>
+      <div className={`grid ${compact ? "grid-cols-2 gap-2 lg:grid-cols-[minmax(7rem,0.8fr)_minmax(9rem,1fr)_minmax(8rem,0.85fr)_minmax(12rem,1.65fr)]" : "gap-5 sm:grid-cols-4"}`}>
         <Field label="Valor" error={state.fieldErrors?.amountMinor?.[0]} compact={compact}>
           <span className="relative block">
             <input
@@ -374,6 +362,26 @@ export function TransactionForm({
             {TRANSACTION_STATUSES.map((status) => (
               <option key={status} value={status}>
                 {TRANSACTION_STATUS_LABELS[status]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Conta" error={state.fieldErrors?.accountId?.[0]} compact={compact}>
+          <select
+            className={inputClass(Boolean(state.fieldErrors?.accountId), compact)}
+            name="accountId"
+            value={accountId}
+            onChange={(event) => {
+              setAccountId(event.target.value);
+              setCategoryId("");
+            }}
+            required
+            aria-invalid={Boolean(state.fieldErrors?.accountId)}
+          >
+            <option value="" disabled>Selecione</option>
+            {accounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name} · {account.currency}
               </option>
             ))}
           </select>
