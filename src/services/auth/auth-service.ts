@@ -1,4 +1,8 @@
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { getPublicEnv } from "@/lib/env";
 import { createClient } from "@/services/supabase/client";
+import type { Database } from "@/types/database";
+import { parsePasswordRecoveryFragment } from "@/utils/auth-recovery";
 
 type SignUpInput = { fullName: string; email: string; password: string };
 
@@ -29,9 +33,23 @@ export async function signIn(email: string, password: string) {
 }
 
 export async function requestPasswordReset(email: string) {
-  return createClient().auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/auth/callback?next=/update-password`,
+  const env = getPublicEnv();
+  const recoveryClient = createSupabaseClient<Database>(
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    { auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
+  );
+  return recoveryClient.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/auth/recovery`,
   });
+}
+
+export async function completePasswordRecovery() {
+  const session = parsePasswordRecoveryFragment(window.location.hash);
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  if (!session) return false;
+  const { error } = await createClient().auth.setSession(session);
+  return !error;
 }
 
 export async function updatePassword(password: string) {

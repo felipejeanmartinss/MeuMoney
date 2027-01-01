@@ -17,6 +17,7 @@ import {
   minorUnitsToInput,
   parseMoneyInputToMinor,
 } from "@/domain/money";
+import { evaluateMoneyExpression } from "@/domain/money-calculator";
 import type {
   CategoryKind,
   CreditCardEntryKind,
@@ -106,6 +107,9 @@ export function CreditCardPurchaseForm({
   const initialEntryKind = values.entryKind ?? entryKinds[0] ?? "purchase";
   const [entryKind, setEntryKind] = useState(initialEntryKind);
   const [amount, setAmount] = useState(values.totalAmount ?? "");
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
+  const [calculation, setCalculation] = useState("");
+  const [calculatorError, setCalculatorError] = useState("");
   const [date, setDate] = useState(values.purchaseDate ?? "");
   const [count, setCount] = useState(
     isDirectInvoiceEntry ? 1 : (values.installmentCount ?? 1),
@@ -159,6 +163,18 @@ export function CreditCardPurchaseForm({
     setInstallmentAmounts(
       buildInstallmentAmountInputs(nextAmount, count, date, closingDay),
     );
+  }
+
+  function applyCalculation() {
+    try {
+      const result = evaluateMoneyExpression(calculation);
+      if (result <= 0) throw new Error("O valor precisa ser maior que zero.");
+      changeAmount(minorUnitsToInput(result));
+      setCalculatorError("");
+      setCalculatorOpen(false);
+    } catch (error) {
+      setCalculatorError(error instanceof Error ? error.message : "Revise a conta.");
+    }
   }
 
   function changeCount(nextCount: number) {
@@ -337,15 +353,18 @@ export function CreditCardPurchaseForm({
           label={isCredit ? "Valor do crédito" : "Valor total"}
           error={state.fieldErrors?.totalAmount?.[0]}
         >
-          <input
-            className={inputClass(Boolean(state.fieldErrors?.totalAmount))}
-            name="totalAmount"
-            value={amount}
-            onChange={(event) => changeAmount(event.target.value)}
-            inputMode="decimal"
-            placeholder="0,00"
-            required
-          />
+          <div className="flex gap-1">
+            <input
+              className={inputClass(Boolean(state.fieldErrors?.totalAmount))}
+              name="totalAmount"
+              value={amount}
+              onChange={(event) => changeAmount(event.target.value)}
+              inputMode="decimal"
+              placeholder="0,00"
+              required
+            />
+            <button type="button" aria-label="Abrir calculadora do valor" onClick={() => { setCalculation(amount || ""); setCalculatorError(""); setCalculatorOpen(true); }} className="min-w-11 rounded-xl border border-slate-300 bg-white px-2 text-lg font-semibold text-slate-700">⌗</button>
+          </div>
         </Field>
         <Field label="Data" error={state.fieldErrors?.purchaseDate?.[0]}>
           <input
@@ -484,6 +503,15 @@ export function CreditCardPurchaseForm({
           </section>
         </div>
       ) : null}
+      {calculatorOpen ? <div role="dialog" aria-modal="true" aria-label="Calculadora do valor" className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/50 p-4">
+        <div className="grid w-full max-w-sm gap-3 rounded-2xl bg-white p-5 shadow-2xl">
+          <div className="flex items-center justify-between"><h2 className="font-bold">Calculadora do valor</h2><button type="button" onClick={() => setCalculatorOpen(false)} aria-label="Fechar calculadora" className="rounded-lg border px-2 py-1">✕</button></div>
+          <input autoFocus value={calculation} onChange={(event) => setCalculation(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyCalculation(); } }} inputMode="decimal" aria-label="Conta" placeholder="Ex.: 120,00 + 35,90" className={inputClass(Boolean(calculatorError))} />
+          {calculatorError ? <p role="alert" className="text-sm text-rose-700">{calculatorError}</p> : <p className="text-xs text-slate-500">Use +, −, × ou ÷. O resultado preencherá o valor total e recalculará as parcelas.</p>}
+          <div className="grid grid-cols-4 gap-2">{["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "−", "0", ",", "C", "+"].map((key) => <button key={key} type="button" onClick={() => setCalculation((current) => key === "C" ? "" : current + key)} className="min-h-10 rounded-lg border bg-slate-50 font-semibold">{key}</button>)}</div>
+          <button type="button" onClick={applyCalculation} className="min-h-10 rounded-lg bg-emerald-700 font-semibold text-white">Usar resultado</button>
+        </div>
+      </div> : null}
     </form>
   );
 }

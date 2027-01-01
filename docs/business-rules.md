@@ -154,6 +154,7 @@
 - Saldo por conta representa a posição atual, derivada do saldo inicial e de movimentações realizadas. Ele não é reconstruído para o encerramento do mês histórico selecionado.
 - A evolução apresenta o mês selecionado e os cinco meses anteriores, preenchendo meses sem movimento com zero.
 - Próximas recorrências exibem apenas modelos ativos, não encerrados e com próxima ocorrência a partir da data atual.
+- O resumo de entradas e saídas em Recorrências considera, por padrão, todas as ocorrências ativas e faturas com vencimento nos próximos 30 dias; o filtro por mês troca esse horizonte pelo mês selecionado. Recorrências semanais podem contribuir com mais de uma ocorrência, enquanto vencimentos posteriores não entram no resumo.
 - Faturas abertas, fechadas ou vencidas permanecem visíveis até o pagamento. Uma fatura aberta ou fechada cuja data de vencimento passou recebe estado visual Vencida.
 - O dashboard é somente leitura; suas consultas respeitam RLS e são limitadas no servidor antes da renderização.
 
@@ -301,9 +302,9 @@ Cashback, milhas, cartões adicionais, juros rotativos, parcelamento de fatura, 
 - Na página geral de Lançamentos, filtrar por uma categoria principal inclui suas subcategorias, e os filtros podem ser recolhidos para manter o extrato compacto.
 - No simulador IRPF, o resultado líquido é exibido como restituição positiva quando o IR pago supera o estimado, ou imposto a pagar negativo no caso inverso.
 - O check-in permite expandir cada etapa para identificar as pendências e abrir sua conta, lançamento ou área de revisão.
-- O orçamento versus realizado mostra receitas e despesas em seções distintas, ordenadas dentro de cada uma pelo realizado. A distribuição percentual da receita converte cada faixa em centavos planejados das categorias; ela usa receita planejada e, na ausência desta, a realizada como base mensal.
-- No orçamento mensal, receitas e despesas ficam lado a lado; a distribuição das despesas aceita ajuste por régua, percentual digitado ou valor digitado, sempre redistribuindo centavos entre a categoria e suas subcategorias. O comparativo planejado versus realizado aparece abaixo dos controles.
-- Na visão mensal compacta, o planejado de receita é editado diretamente na linha de sua categoria; à direita, os controles de despesa precedem seu comparativo. A receita realizada só serve de base percentual quando ainda não há receita planejada.
+- O orçamento mensal planeja receitas e despesas somente no grupo/categoria principal. Valores planejados antigos em subcategorias são somados ao grupo na edição e zerados nas subcategorias ao salvar; o total em centavos é preservado. Cada grupo pode ser aberto para consultar o realizado de suas subcategorias, sem metas individuais.
+- A despesa planejada pode ser digitada em valor ou percentual inteiro da receita planejada; quando não há receita planejada, a receita realizada serve de base. Percentuais são convertidos com arredondamento em centavos inteiros. O orçamento versus realizado aparece lado a lado e mantém duas casas decimais e separadores brasileiros.
+- A grade anual também edita apenas a categoria principal. Ao salvar, valores antigos de subcategorias são consolidados no grupo em cada mês, sem alterar o total planejado anual.
 - No relatório de caixa, pagamentos vinculados a faturas são classificados em `Pagamentos de cartões` mesmo quando o lançamento antigo possui categoria preenchida. O extrato detalhado usa a mesma chave do consolidado. Em competência, o pagamento técnico não substitui nem duplica as parcelas de compra.
 - O calendário de recorrências mostra datas futuras em branco e usa marcadores verdes para entradas e vermelhos para saídas. Faturas abertas, fechadas ou vencidas aparecem na data do vencimento como previsão; a data de fechamento é informada no item. Ao fechar uma fatura a partir da data de fechamento, o pagamento pendente é criado na conta vinculada ao cartão e confirmado depois pelo fluxo de pagamento existente, sem lançar consumo novamente.
 - A Central de Qualidade conta como sem categoria apenas lançamentos manuais ativos. Movimentos técnicos de investimento e pagamentos de fatura não precisam de categoria e não são apresentados como pendências; o atalho abre o filtro exato desses lançamentos manuais.
@@ -365,3 +366,12 @@ Cashback, milhas, cartões adicionais, juros rotativos, parcelamento de fatura, 
 - Cada conta e cartão pode ter uma sigla de até três letras ou números, normalizada em maiúsculas. Sem sigla, a interface mostra a primeira letra do nome da conta ou do emissor do cartão.
 - A sigla é apenas apresentação: não altera saldos, transações ou identificação bancária.
 - O Início sempre mostra o mês vigente no fuso de São Paulo; nele, a alternância entre competência e caixa não muda o período. A seleção de outros meses permanece nos relatórios.
+
+## Flexibilidade de cartões e contas de investimento — dezembro/2026
+
+- Uma compra não recorrente pode ser movida para a fatura seguinte sem alterar a data real da compra. Todas as suas parcelas avançam um ciclo; o valor de cada uma permanece igual. Nenhuma parcela paga pode ser movida. Os totais das faturas de origem e destino e a previsão do pagamento são recalculados na mesma transação.
+- Uma fatura fechada ou vencida pode ser reaberta enquanto não houver pagamento confirmado. O fechamento manual pode ocorrer antes da data programada e deve ser explícito. Excluir compras em faturas fechadas, mas não pagas, recalcula seus totais; compras com qualquer parcela paga não podem ser excluídas.
+- Depois do pagamento, os valores, as datas, as parcelas e a fatura de uma compra são imutáveis. Categoria, descrição e observações ainda podem ser corrigidas, sem alterar a fatura paga, o lançamento bancário ou o histórico financeiro.
+- A calculadora do campo de valor opera em centavos inteiros, respeita multiplicação e divisão antes de soma e subtração, e arredonda resultados a centavos. Aplicar o resultado recalcula a proposta de parcelas, mas não salva a compra automaticamente.
+- Movimentos de posição de investimento podem ser registrados diretamente em conta corrente ou poupança ativa da mesma moeda e contexto, além de contas de investimento. Um aporte saído da conta corrente já cria o fluxo da posição e a saída bancária, sem conta de trânsito artificial.
+- No relatório de financiamento, a composição anual considera a data do pagamento e separa amortização, juros contratuais e outros (seguros, taxas, encargos e diferença de composição). O gráfico não altera o fluxo nem a conciliação do contrato.

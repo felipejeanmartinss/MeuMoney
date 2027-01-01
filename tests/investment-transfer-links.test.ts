@@ -55,6 +55,6 @@ describe("investment transfer links", () => {
     expect(action).toContain("createCurrentUserInvestmentAccountEntry({");
     expect(action).toContain("accountId: parsedAccount.data");
     expect(service).toContain('"create_investment_account_entry"');
-    expect(service).toContain('.eq("type", "investment")');
+    expect(service).toContain('.in("type", ["investment", "checking", "savings"])');
   });
 });

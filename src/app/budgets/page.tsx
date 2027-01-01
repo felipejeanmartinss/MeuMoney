@@ -11,6 +11,7 @@ import {
   toReferenceMonth,
 } from "@/domain/budgets";
 import { getCategoryDisplayName } from "@/domain/categories";
+import { formatMoney } from "@/domain/money";
 import { CURRENCY_LOCALES } from "@/domain/currencies";
 import { getCurrentProfile } from "@/services/auth/server-auth";
 import {
@@ -28,11 +29,7 @@ const messages: Record<string, string> = {
 };
 
 function formatBudgetMoney(value: number, currency: string, locale: string) {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(Math.round(value / 100));
+  return formatMoney(value, currency, locale);
 }
 
 function formatPercentage(value: number | null) {

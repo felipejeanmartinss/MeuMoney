@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   closeCreditCardInvoice,
+  reopenCreditCardInvoice,
   openZeroCreditCardInvoice,
   reverseCreditCardInvoicePayment,
   updateCreditCardInstallmentAmount,
@@ -89,6 +90,9 @@ export default async function CreditCardInvoicePage({
               Fecha {formatIsoDatePtBr(invoice.closing_date)} · vence{" "}
               {formatIsoDatePtBr(invoice.due_date)}
             </p>
+            {invoice.closed_at && invoice.closed_at.slice(0, 10) < invoice.closing_date ? (
+              <p className="mt-1 text-xs text-amber-200">Fechada antecipadamente em {formatIsoDatePtBr(invoice.closed_at.slice(0, 10))}</p>
+            ) : null}
           </div>
           <div className="text-left sm:text-right">
             <p className="text-xs font-bold uppercase text-slate-400">
@@ -191,6 +195,15 @@ export default async function CreditCardInvoicePage({
         </details>
       ) : null}
 
+      {(invoice.status === "closed" || invoice.status === "overdue") && !invoice.payment_transaction_id ? (
+        <form action={reopenCreditCardInvoice} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <input type="hidden" name="cardId" value={card.id} />
+          <input type="hidden" name="invoiceId" value={invoice.id} />
+          <p className="text-sm text-amber-950">Fechou antes de concluir os lançamentos? Reabra esta fatura enquanto ela não foi paga.</p>
+          <button className="rounded-lg border border-amber-600 px-3 py-2 text-sm font-semibold text-amber-950">Reabrir fatura</button>
+        </form>
+      ) : null}
+
       <section className="overflow-hidden rounded-2xl border bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
           <div>
@@ -206,7 +219,7 @@ export default async function CreditCardInvoicePage({
               <input type="hidden" name="cardId" value={card.id} />
               <input type="hidden" name="invoiceId" value={invoice.id} />
               <button className="min-h-10 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white">
-                Fechar fatura
+                Fechar fatura agora
               </button>
             </form>
           ) : null}

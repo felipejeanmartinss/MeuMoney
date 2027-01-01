@@ -24,7 +24,8 @@ const messages: Record<string, string> = {
   updated: "Cartão atualizado.",
   "purchase-created": "Lançamento registrado na fatura.",
   "purchase-updated": "Compra atualizada.",
-  "purchase-cancelled": "Compra excluída das compras e das faturas abertas.",
+  "purchase-cancelled": "Compra excluída e faturas não pagas recalculadas.",
+  "purchase-moved": "Compra movida para a fatura seguinte, sem alterar a data original.",
   "purchase-error": "A compra não pôde ser excluída.",
 };
 

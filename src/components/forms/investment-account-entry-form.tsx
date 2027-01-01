@@ -79,26 +79,25 @@ export function InvestmentAccountEntryForm({
   if (accounts.length === 0) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-        Cadastre ou reative uma conta do tipo Investimento antes de registrar
-        aplicações e liquidações.
+        Cadastre ou reative uma conta corrente, poupança ou de investimento antes de registrar aplicações e liquidações.
       </div>
     );
   }
 
   return (
-    <form action={formAction} className={`grid ${compact ? "gap-3" : "gap-5"}`}>
+    <form action={formAction} className={`grid ${compact ? "gap-2" : "gap-5"}`}>
       {returnAccountId ? (
         <input type="hidden" name="returnAccountId" value={returnAccountId} />
       ) : null}
       {state.message ? <FormMessage>{state.message}</FormMessage> : null}
-      <div className="flex flex-wrap gap-3 rounded-lg bg-slate-50 p-3 text-sm">
+      <div className={`flex flex-wrap rounded-lg bg-slate-50 text-sm ${compact ? "gap-x-3 gap-y-1 px-3 py-2" : "gap-3 p-3"}`}>
         <Link className="font-semibold text-emerald-700 underline" href={`/transfers/new?planned=1&destinationAccountId=${accountId}`}>Programar transferência para investimento</Link>
         <Link className="font-semibold text-emerald-700 underline" href={`/recurring-transactions/transfers/new?destinationAccountId=${accountId}`}>Criar aporte recorrente</Link>
-        <p className="w-full text-xs text-slate-600">Para previdência ou investimentos, escolha a conta de origem e a conta de investimento. A previsão não é um rendimento nem uma aplicação já realizada; após confirmar, vincule a entrada à posição pelo extrato.</p>
+        {!compact ? <p className="w-full text-xs text-slate-600">Use uma transferência quando o dinheiro realmente passar por duas contas. Se a aplicação sair diretamente da conta corrente, registre o aporte nessa mesma conta; ele será vinculado à posição sem conta intermediária.</p> : null}
       </div>
 
-      <div className={`grid sm:grid-cols-2 ${compact ? "gap-3" : "gap-5"}`}>
-        <Field label="Conta de investimento" error={state.fieldErrors?.accountId?.[0]} compact={compact}>
+      <div className={`grid sm:grid-cols-2 ${compact ? "gap-2" : "gap-5"}`}>
+        <Field label="Conta da movimentação" error={state.fieldErrors?.accountId?.[0]} compact={compact}>
           <select
             className={inputClass(Boolean(state.fieldErrors?.accountId), compact)}
             name="accountId"
@@ -249,17 +248,19 @@ export function InvestmentAccountEntryForm({
         </fieldset>
       ) : null}
 
-      <Field label="Descrição" error={state.fieldErrors?.description?.[0]} compact={compact}>
-        <input
-          className={inputClass(Boolean(state.fieldErrors?.description), compact)}
-          name="description"
-          maxLength={180}
-          placeholder={INVESTMENT_ACCOUNT_EVENT_LABELS[eventType]}
-          required
-        />
-      </Field>
+      <div className={`grid ${compact ? "grid-cols-2 gap-2 lg:grid-cols-[minmax(12rem,1.7fr)_minmax(7rem,0.8fr)_minmax(9rem,0.9fr)_minmax(9rem,1fr)]" : "gap-5"}`}>
+        <div className={compact ? "col-span-2 lg:col-span-1" : undefined}>
+          <Field label="Descrição" error={state.fieldErrors?.description?.[0]} compact={compact}>
+            <input
+              className={inputClass(Boolean(state.fieldErrors?.description), compact)}
+              name="description"
+              maxLength={180}
+              placeholder={INVESTMENT_ACCOUNT_EVENT_LABELS[eventType]}
+              required
+            />
+          </Field>
+        </div>
 
-      <div className={`grid sm:grid-cols-3 ${compact ? "gap-3" : "gap-5"}`}>
         <Field label="Valor" error={state.fieldErrors?.amountMinor?.[0]} compact={compact}>
           <input
             className={inputClass(Boolean(state.fieldErrors?.amountMinor), compact)}

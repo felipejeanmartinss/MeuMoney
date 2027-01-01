@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FinancingAmortizationSimulator } from "@/components/financing/financing-amortization-simulator";
 import { nextFinancingInstallment } from "@/domain/financing-schedule";
-import { financingPaymentReport, financingPaymentsByYear } from "@/domain/financing-payment-report";
+import { financingAnnualComposition, financingPaymentReport, financingPaymentsByYear } from "@/domain/financing-payment-report";
 import { FinancingNavigation } from "@/components/financing/financing-navigation";
 import type { SupportedCurrency } from "@/types/database";
 import { formatMoney } from "@/domain/money";
@@ -53,6 +53,9 @@ export default async function FinancingDetailPage({
   const report = query.aba === "relatorio";
   const installmentsTab = !simulation && !report;
   const payments = report && !hasError ? financingPaymentReport(schedule, extraAmortizations) : null;
+  const annualPayments = report && !hasError ? financingPaymentsByYear(schedule, extraAmortizations) : [];
+  const annualChart = report && !hasError ? financingAnnualComposition(schedule, extraAmortizations) : [];
+  const chartMaximum = Math.max(1, ...annualChart.map((row) => Math.max(0, row.amortization) + Math.max(0, row.interest) + Math.max(0, row.other)));
   const all = query.periodo === "todas";
   const visible = schedule.filter(e => all || e.due_date >= today.slice(0,7) + "-01").sort((a,b) => a.due_date.localeCompare(b.due_date));
   const selected = installmentsTab && !hasError ? schedule.find(e => e.id === query.parcela) : undefined;
@@ -110,7 +113,7 @@ export default async function FinancingDetailPage({
         <h2 className="font-bold">Composição dos pagamentos</h2>
         <p className="mt-1 text-sm text-slate-600">{payments.paidCount} parcela(s) paga(s) no histórico, com ou sem vínculo bancário. Inclui amortizações extraordinárias registradas à parte.</p>
         <p className="my-3 text-sm text-slate-600">Abra um ano para conferir os valores pela data do pagamento, não pelo vencimento.</p>
-        {financingPaymentsByYear(schedule, extraAmortizations).map(({ year, report: period }) =>
+        {annualPayments.map(({ year, report: period }) =>
           <details key={year} className="border-t py-2">
             <summary className="cursor-pointer p-1 font-semibold">{year} · {formatMoney(period.total, contract.currency)}</summary>
             <Breakdown payments={period} currency={contract.currency} />
@@ -118,6 +121,27 @@ export default async function FinancingDetailPage({
         <details className="border-t py-2"><summary className="cursor-pointer p-1 font-bold">Histórico completo · {formatMoney(payments.total, contract.currency)}</summary>
           <Breakdown payments={payments} currency={contract.currency} />
         </details>
+      </section>}
+      {annualChart.length > 0 && <section className="rounded-2xl border bg-white p-5" aria-label="Composição anual dos pagamentos">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-bold">Pagamentos por ano</h2>
+          <div className="flex flex-wrap gap-3 text-xs text-slate-600"><span><span className="mr-1 inline-block size-2 rounded-sm bg-emerald-700" />Amortização</span><span><span className="mr-1 inline-block size-2 rounded-sm bg-amber-500" />Juros</span><span><span className="mr-1 inline-block size-2 rounded-sm bg-slate-400" />Outros</span></div>
+        </div>
+        <p className="mt-1 text-xs text-slate-500">Seguros, taxas, encargos e diferenças entram em Outros. Valores pela data do pagamento.</p>
+        <div className="mt-4 flex gap-2" role="img" aria-label="Gráfico de colunas por ano com amortização, juros e outros pagamentos">
+          <div className="flex h-48 flex-col justify-between pb-4 text-[10px] tabular-nums text-slate-500"><span>{formatMoney(chartMaximum, contract.currency)}</span><span>{formatMoney(Math.floor(chartMaximum / 2), contract.currency)}</span><span>{formatMoney(0, contract.currency)}</span></div>
+          <div className="flex h-48 flex-1 items-end gap-2 overflow-x-auto border-b border-slate-200 pb-1 sm:gap-4">
+          {annualChart.map((row) => <div key={row.year} className="flex h-full min-w-16 flex-1 flex-col justify-end text-center" title={`${row.year} · Amortização ${formatMoney(row.amortization, contract.currency)} · Juros ${formatMoney(row.interest, contract.currency)} · Outros ${formatMoney(row.other, contract.currency)}`}>
+            <div className="mx-auto flex w-9 flex-col-reverse overflow-hidden rounded-t-sm sm:w-12" style={{ height: `${Math.max(2, (Math.max(0, row.amortization) + Math.max(0, row.interest) + Math.max(0, row.other)) * 100 / chartMaximum)}%` }}>
+              <div className="bg-emerald-700" style={{ flex: Math.max(0, row.amortization) }} />
+              <div className="bg-amber-500" style={{ flex: Math.max(0, row.interest) }} />
+              <div className="bg-slate-400" style={{ flex: Math.max(0, row.other) }} />
+            </div>
+            <span className="mt-1 text-xs font-semibold tabular-nums">{row.year}</span>
+            {row.other < 0 ? <span className="text-[10px] text-rose-700" title="Ajuste negativo não compõe a coluna">Outros: {formatMoney(row.other, contract.currency)}</span> : null}
+          </div>)}
+          </div>
+        </div>
       </section>}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-lg font-black text-slate-950">Condições do contrato</h2>

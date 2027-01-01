@@ -14,6 +14,7 @@ import {
 } from "@/components/recurrences/recurrence-calendar";
 import { CURRENCY_LOCALES } from "@/domain/currencies";
 import { sumAmountsByCurrency } from "@/domain/currency-totals";
+import { upcomingRecurrenceAmount } from "@/domain/recurrence-summary";
 import { formatMoney, minorUnitsToInput } from "@/domain/money";
 import {
   collectDueRecurrenceDates,
@@ -82,11 +83,11 @@ function CurrencyAmounts({
     return <span className="text-sm text-slate-500">{empty}</span>;
   }
   return (
-    <div className="mt-2 flex flex-wrap gap-2">
+    <div className="mt-1 flex flex-wrap gap-1">
       {[...values.entries()].map(([currency, amount]) => (
         <span
           key={currency}
-          className="rounded-full bg-slate-100 px-2.5 py-1 text-sm font-extrabold text-slate-950"
+          className="rounded-md bg-slate-100 px-2 py-0.5 text-sm font-extrabold text-slate-950"
         >
           {formatMoney(amount, currency, CURRENCY_LOCALES[currency])}
         </span>
@@ -198,6 +199,15 @@ export default async function RecurringTransactionsPage({
     | "suspended"
     | undefined;
   const today = currentIsoDate();
+  const summaryUntil = period && /^\d{4}-\d{2}$/.test(period)
+    ? referenceMonthEnd(period)
+    : toIsoDate(new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86_400_000));
+  const summaryFrom = period && /^\d{4}-\d{2}$/.test(period)
+    ? `${period}-01`
+    : today;
+  const summaryLabel = period && /^\d{4}-\d{2}$/.test(period)
+    ? "no mês filtrado"
+    : "nos próximos 30 dias";
   const timelineMonth =
     period && /^\d{4}-\d{2}$/.test(period) ? period : currentReferenceMonth();
   const groupFilter = asString(rawParams.group) === "recurrence" ? "recurrence" : "subscription";
@@ -229,28 +239,42 @@ export default async function RecurringTransactionsPage({
   const upcomingExpense = new Map<SupportedCurrency, number>();
   let attentionCount = 0;
 
-  for (const recurrence of filtered) {
+  for (const recurrence of recurrences) {
     const state = recurrenceState(recurrence);
     const account = accountById.get(recurrence.account_id);
     const currency = account?.currency as SupportedCurrency | undefined;
-    if (state === "active" && recurrence.next_occurrence < today) {
+    if (state === "active" && recurrence.next_occurrence < today &&
+      (!accountFilter || recurrence.account_id === accountFilter) &&
+      (!typeFilter || recurrence.transaction_type === typeFilter)) {
       attentionCount += 1;
     }
-    if (!currency || state !== "active" || recurrence.next_occurrence < today) {
+    if (!currency || state !== "active" ||
+      (accountFilter && recurrence.account_id !== accountFilter) ||
+      (typeFilter && recurrence.transaction_type !== typeFilter) ||
+      (stateFilter && stateFilter !== "active")) {
       continue;
     }
+    const amount = upcomingRecurrenceAmount({
+      startDate: recurrence.start_date,
+      nextOccurrence: recurrence.next_occurrence,
+      endDate: recurrence.end_date,
+      frequency: recurrence.frequency,
+      amountMinor: recurrence.amount_minor,
+      from: summaryFrom,
+      until: summaryUntil,
+    });
     const target =
       recurrence.transaction_type === "income"
         ? upcomingIncome
         : upcomingExpense;
-    target.set(currency, (target.get(currency) ?? 0) + recurrence.amount_minor);
+    if (amount) target.set(currency, (target.get(currency) ?? 0) + amount);
   }
   attentionCount += filteredTransfers.filter((transfer) =>
     transfer.is_active && transfer.next_occurrence < today).length;
   if (!typeFilter || typeFilter === "expense") {
     for (const invoice of cardOverview.invoices) {
-      if (invoice.due_date < today || invoice.total_amount <= 0 ||
-        (period && !invoice.due_date.startsWith(period))) continue;
+      if (invoice.due_date < summaryFrom || invoice.due_date > summaryUntil ||
+        invoice.total_amount <= 0) continue;
       const card = cardById.get(invoice.credit_card_id);
       if (!card || (accountFilter && card.linked_account_id !== accountFilter) ||
         (stateFilter && stateFilter !== "active")) continue;
@@ -389,26 +413,26 @@ export default async function RecurringTransactionsPage({
       ) : null}
 
       <section className="grid gap-2 sm:grid-cols-3">
-        <article className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-          <p className="text-sm font-bold text-slate-500">Próximas entradas</p>
+        <article className="rounded-md border border-slate-200 bg-white p-2.5">
+          <p className="text-xs font-bold text-slate-500">Entradas {summaryLabel}</p>
           <CurrencyAmounts values={upcomingIncome} />
         </article>
-        <article className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-          <p className="text-sm font-bold text-slate-500">Próximas saídas</p>
+        <article className="rounded-md border border-slate-200 bg-white p-2.5">
+          <p className="text-xs font-bold text-slate-500">Saídas {summaryLabel}</p>
           <CurrencyAmounts values={upcomingExpense} />
         </article>
         <article
-          className={`rounded-xl border p-3 shadow-sm ${
+          className={`rounded-md border p-2.5 ${
             attentionCount
               ? "border-amber-200 bg-amber-50"
               : "border-slate-200 bg-white"
           }`}
         >
-          <p className="text-sm font-bold text-slate-500">Exigem atenção</p>
-          <p className="mt-2 text-2xl font-black text-slate-950">
+          <p className="text-xs font-bold text-slate-500">Exigem atenção</p>
+          <p className="mt-1 text-lg font-black text-slate-950">
             {attentionCount}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Próxima data vencida</p>
+          <p className="text-xs text-slate-500">Próxima data vencida</p>
         </article>
       </section>
 
@@ -489,29 +513,27 @@ export default async function RecurringTransactionsPage({
         </form>
       </details>
 
-      <section className="grid gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 sm:grid-cols-[1fr_auto] sm:items-end">
-        <div>
-          <h2 className="font-extrabold text-emerald-950">Gerar previsões</h2>
-        </div>
+      <section className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2">
+        <h2 className="text-sm font-extrabold text-emerald-950">Gerar previsões</h2>
         <form
           action={generateRecurringTransactions}
-          className="grid gap-2 sm:min-w-[390px] sm:grid-cols-[1fr_auto] sm:items-end"
+          className="flex flex-wrap items-end gap-2"
         >
-          <label className="grid gap-1 text-sm font-bold text-emerald-950">
+          <label className="grid gap-0.5 text-xs font-bold text-emerald-950">
             Gerar até
             <input
-              className={inputClass()}
+              className={`${inputClass(false, true)} w-44`}
               name="targetUntil"
               type="date"
               defaultValue={defaultGenerationDate()}
               required
             />
           </label>
-          <button className="min-h-11 rounded-xl bg-emerald-800 px-4 font-bold text-white hover:bg-emerald-900">
+          <button className="min-h-9 rounded-md bg-emerald-800 px-3 text-sm font-bold text-white hover:bg-emerald-900">
             Gerar previstos
           </button>
           {reviewableRecurrences.length ? (
-            <details className="sm:col-span-2 rounded-xl border border-emerald-300 bg-white/80">
+            <details className="rounded-md border border-emerald-300 bg-white/80">
               <summary className="cursor-pointer list-none px-3 py-2 text-xs font-extrabold text-emerald-950 marker:hidden">
                 Revisar valores aproximados ({reviewableRecurrences.length})
               </summary>

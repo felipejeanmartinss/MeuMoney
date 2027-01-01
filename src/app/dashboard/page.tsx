@@ -168,7 +168,7 @@ export default async function DashboardPage({
 
             {section === preferredSection ? (
       <section aria-labelledby="attention-title" className="rounded-xl border border-slate-200 bg-white p-3">
-        <h2 id="attention-title" className="text-base font-semibold text-slate-950">Atenção · {formatReferenceMonth(referenceMonth)}{includeNextMonth ? " e próximo mês" : ""}</h2>
+        <h2 id="attention-title" className="text-base font-semibold text-slate-950">Pontos de Atenção</h2>
         {attentionItems.length ? (
           <ol className="mt-2 flex gap-3 overflow-x-auto pb-1">
             {attentionItems.map((item) => (

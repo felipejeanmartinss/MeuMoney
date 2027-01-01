@@ -1880,6 +1880,18 @@ export type Database = {
         Args: { target_purchase_id: string };
         Returns: boolean;
       };
+      update_credit_card_purchase_details: {
+        Args: { target_purchase_id: string; target_category_id: string | null; target_description: string; target_notes?: string | null };
+        Returns: boolean;
+      };
+      move_credit_card_purchase_to_next_invoice: {
+        Args: { target_purchase_id: string };
+        Returns: boolean;
+      };
+      reopen_credit_card_invoice: {
+        Args: { target_invoice_id: string };
+        Returns: boolean;
+      };
       close_credit_card_invoice: {
         Args: { target_invoice_id: string };
         Returns: boolean;

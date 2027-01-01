@@ -40,7 +40,7 @@ export function AppShell({
         </div>
         <form action={logout} className="mt-4 border-t border-slate-100 pt-3">
           <button className="flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-950">
-            Sair com segurança
+            Sair
           </button>
         </form>
       </aside>

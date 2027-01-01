@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { saveAnnualBudgets, type BudgetFormState } from "@/app/actions/budgets";
-import { assertMinorUnits, minorUnitsToInput } from "@/domain/money";
+import { assertMinorUnits, formatMinorUnitsPtBr } from "@/domain/money";
 import type {
   CategoryKind,
   FinancialContext,
@@ -81,9 +81,7 @@ function buildBudgetHierarchy(categories: AnnualBudgetCategory[]) {
 
 function formatMatrixAmount(value: number) {
   if (value === 0) return "—";
-  return new Intl.NumberFormat("pt-BR", {
-    maximumFractionDigits: 0,
-  }).format(Math.round(assertMinorUnits(value) / 100));
+  return formatMinorUnitsPtBr(assertMinorUnits(value));
 }
 
 export function AnnualBudgetForm({ year, context, currency, categories }: {
@@ -93,17 +91,7 @@ export function AnnualBudgetForm({ year, context, currency, categories }: {
   categories: AnnualBudgetCategory[];
 }) {
   const [state, formAction, pending] = useActionState(saveAnnualBudgets, initialState);
-  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(() => new Set());
   const hierarchy = buildBudgetHierarchy(categories);
-
-  function toggleCategory(key: string) {
-    setExpandedCategories((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }
 
   return (
     <form action={formAction} className="grid gap-4">
@@ -112,11 +100,11 @@ export function AnnualBudgetForm({ year, context, currency, categories }: {
       <input type="hidden" name="currency" value={currency} />
       {state.status === "error" && state.message ? <FormMessage>{state.message}</FormMessage> : null}
       <p className="text-xs text-slate-500">
-        Receitas aparecem primeiro. Os totais consolidados usam {currency} sem repetir o símbolo em cada célula.
+        Planejamento anual por grupo, em {currency}. Valores antigos de subcategorias são consolidados no grupo ao salvar.
       </p>
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table data-sortable="false" className="w-full min-w-[1410px] table-fixed border-collapse text-xs tabular-nums">
-          <caption className="sr-only">Orçamento anual por categoria e subcategoria</caption>
+          <caption className="sr-only">Orçamento anual por grupo de receitas e despesas</caption>
           <thead className="sticky top-0 bg-slate-100 text-slate-600">
             <tr>
               <th className="w-64 border-b border-r border-slate-200 px-3 py-2 text-left">Categoria / subcategoria</th>
@@ -128,7 +116,6 @@ export function AnnualBudgetForm({ year, context, currency, categories }: {
             {hierarchy.flatMap((node, index) => {
               const previous = hierarchy[index - 1];
               const showSection = !previous || previous.category.kind !== node.category.kind;
-              const expanded = expandedCategories.has(node.key);
               const rows: React.ReactNode[] = [];
               if (showSection) {
                 rows.push(
@@ -141,19 +128,13 @@ export function AnnualBudgetForm({ year, context, currency, categories }: {
               }
               rows.push(
                 <tr key={node.key} className="border-b border-slate-100 bg-emerald-50/50 font-semibold hover:bg-emerald-50">
-                  <th scope="row" className="border-r border-slate-200 px-3 py-1 text-left">
-                    <button type="button" aria-expanded={expanded} onClick={() => toggleCategory(node.key)} className="inline-flex min-h-7 items-center gap-2 rounded px-1 focus:outline-none focus:ring-2 focus:ring-emerald-600">
-                      <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
-                      {node.category.name}
-                    </button>
-                  </th>
-                  {node.plannedByMonth.map((value, monthIndex) => <td key={MONTHS[monthIndex]} className="px-1 py-1 text-center">{formatMatrixAmount(value)}</td>)}
+                  <th scope="row" className="border-r border-slate-200 px-3 py-1 text-left">{node.category.name}</th>
+                  {node.plannedByMonth.map((value, monthIndex) => <td key={MONTHS[monthIndex]} className="px-1 py-1 text-center"><input type="hidden" name="budgetCell" value={`${node.category.id}|${year}-${String(monthIndex + 1).padStart(2, "0")}-01`} /><input name="plannedAmountMinor" inputMode="decimal" defaultValue={formatMinorUnitsPtBr(value)} aria-label={`Planejado para ${node.category.name}, ${MONTHS[monthIndex]} de ${year}`} className="h-8 w-full rounded border border-transparent bg-transparent px-1 text-center tabular-nums hover:border-slate-300 focus:border-emerald-600 focus:bg-white" /></td>)}
                   <td className="border-l border-slate-200 bg-emerald-100/70 px-2 py-1 text-center font-bold">{formatMatrixAmount(node.totalAmountMinor)}</td>
                 </tr>,
               );
               rows.push(
-                <BudgetInputRow key={`${node.key}:direct`} category={node.category} year={year} label="Sem subcategoria" hidden={!expanded} />,
-                ...node.children.map((category) => <BudgetInputRow key={`${node.key}:${category.id}`} category={category} year={year} hidden={!expanded} />),
+                ...node.children.map((category) => <BudgetInputRow key={`${node.key}:${category.id}`} category={category} year={year} />),
               );
               return rows;
             })}
@@ -165,25 +146,23 @@ export function AnnualBudgetForm({ year, context, currency, categories }: {
   );
 }
 
-function BudgetInputRow({ category, year, label, hidden = false }: {
+function BudgetInputRow({ category, year }: {
   category: AnnualBudgetCategory;
   year: number;
-  label?: string;
-  hidden?: boolean;
 }) {
   return (
-    <tr className={`${hidden ? "hidden " : ""}border-b border-slate-100 hover:bg-amber-50/40`}>
-      <th scope="row" className={`${label ? "pl-10 " : "pl-3 "}border-r border-slate-200 py-1 pr-3 text-left font-medium text-slate-700`}>{label ?? category.name}</th>
+    <tr className="hidden">
+      <th scope="row">{category.name}</th>
       {MONTHS.map((month, monthIndex) => {
         const referenceMonth = `${year}-${String(monthIndex + 1).padStart(2, "0")}-01`;
         return (
           <td key={month} className="px-1 py-1">
             <input type="hidden" name="budgetCell" value={`${category.id}|${referenceMonth}`} />
-            <input name="plannedAmountMinor" inputMode="decimal" defaultValue={minorUnitsToInput(category.plannedByMonth[monthIndex] ?? 0)} aria-label={`${category.name}, ${month} de ${year}`} className="h-8 w-full rounded border border-transparent bg-transparent px-1 text-center tabular-nums text-slate-800 hover:border-slate-300 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200" />
+            <input type="hidden" name="plannedAmountMinor" value="0,00" />
           </td>
         );
       })}
-      <td className="border-l border-slate-200 bg-slate-50 px-2 py-1 text-center font-semibold text-slate-700">{formatMatrixAmount(sum(category.plannedByMonth))}</td>
+      <td />
     </tr>
   );
 }
