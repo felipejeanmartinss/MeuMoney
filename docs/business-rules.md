@@ -233,6 +233,8 @@
 - Confiança é evidência de extração, não autorização financeira. Nenhuma linha é realizada automaticamente por causa da confiança.
 - Os bytes originais são processados somente em memória e descartados antes da persistência do job; confirmar ou cancelar também remove todo o staging.
 - Bradesco e Nubank são suportados somente nos layouts versionados cobertos por fixtures anônimas. A posição das colunas define crédito e débito no Bradesco; o bloco de entradas ou saídas define o sinal no Nubank.
+- O extrato de conta corrente do Itaú usa as colunas posicionadas de data, lançamento, descrição e valor; a coluna de saldo e as linhas sem lançamento não geram movimentações. Descrições quebradas em linhas adjacentes são reunidas para revisão.
+- A fatura de cartão do Itaú importa somente as compras da seção de compras e saques, nunca pagamentos, totais ou créditos. Como as linhas de compra exibem apenas dia e mês, o ano é inferido pelo vencimento da fatura, inclusive na virada do ano; todas as linhas continuam sujeitas à revisão explícita antes da confirmação.
 - Totais, saldos e valores zero não são tratados como movimentações.
 - OCR, PDFs protegidos por senha, tabelas baseadas apenas em imagem e treinamento automático de layouts estão fora do escopo.
 

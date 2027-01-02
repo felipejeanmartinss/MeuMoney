@@ -187,6 +187,20 @@ const NUBANK_ADAPTER_INFO: PdfImportAdapterInfo = {
   layoutVersion: "1",
 };
 
+const ITAU_ACCOUNT_ADAPTER_INFO: PdfImportAdapterInfo = {
+  id: "itau-account-statement-v1",
+  bankName: "Itaú",
+  documentType: "account_statement",
+  layoutVersion: "1",
+};
+
+const ITAU_CARD_ADAPTER_INFO: PdfImportAdapterInfo = {
+  id: "itau-credit-card-invoice-v1",
+  bankName: "Itaú",
+  documentType: "credit_card_invoice",
+  layoutVersion: "1",
+};
+
 const brazilianAmountPattern =
   /^[+-]?(?:R\$\s*)?(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2}$/;
 const numericDatePattern = /^\d{1,2}\/\d{1,2}\/\d{4}$/;
@@ -203,6 +217,257 @@ function foldPdfText(value: string) {
 function normalizedPdfDescription(value: string) {
   return value.replace(/\s+/g, " ").trim().slice(0, 180) || null;
 }
+
+function compactPdfLetters(value: string) {
+  return foldPdfText(value).replace(/[^a-z]/g, "");
+}
+
+function compactPdfAmount(value: string) {
+  return value.replace(/\s+/g, "").replace(/\u2212/g, "-");
+}
+
+function itauAccountHeaderIsPresent(document: PdfTextDocument) {
+  const firstPage = document.pages[0];
+  if (!firstPage) return false;
+  const text = compactPdfLetters(firstPage.lines.join(" "));
+  return (
+    text.includes("extratocontacorrente") &&
+    text.includes("periododevisualizacao") &&
+    text.includes("limitedaconta") &&
+    text.includes("lancamentos")
+  );
+}
+
+export const itauAccountStatementAdapter: PdfImportAdapter = {
+  info: ITAU_ACCOUNT_ADAPTER_INFO,
+
+  detect(document) {
+    return itauAccountHeaderIsPresent(document) &&
+      document.pages.some((page) => page.positionedLines?.length)
+      ? 1
+      : 0;
+  },
+
+  parse(document) {
+    const rows: ParsedImportRow[] = [];
+
+    for (const page of document.pages) {
+      const lines = page.positionedLines;
+      if (!lines) {
+        throw new PdfImportError(
+          "incompatible",
+          "O extrato do Itaú exige um PDF com colunas posicionadas.",
+        );
+      }
+
+      for (let index = 0; index < lines.length; index += 1) {
+        const line = lines[index];
+        const amountItem = line.items.find(
+          (item) =>
+            item.x >= 410 &&
+            item.x < 490 &&
+            brazilianAmountPattern.test(compactPdfAmount(item.text)),
+        );
+        if (!amountItem) continue;
+
+        const dateItem = line.items.find(
+          (item) => item.x < 90 && numericDatePattern.test(item.text.trim()),
+        );
+        if (!dateItem) continue;
+
+        const descriptionItems = line.items.filter(
+          (item) => item.x >= 95 && item.x < 410,
+        );
+        if (descriptionItems.length === 0) continue;
+
+        const continuation: string[] = [];
+        for (let next = index + 1; next < lines.length; next += 1) {
+          const following = lines[next];
+          if (line.y - following.y > 22) break;
+          if (
+            following.items.some(
+              (item) =>
+                (item.x < 90 && numericDatePattern.test(item.text.trim())) ||
+                (item.x >= 410 &&
+                  brazilianAmountPattern.test(compactPdfAmount(item.text))),
+            )
+          ) {
+            break;
+          }
+          continuation.push(
+            ...following.items
+              .filter((item) => item.x >= 250 && item.x < 410)
+              .map((item) => item.text.trim())
+              .filter(Boolean),
+          );
+        }
+
+        const sourceDateText = dateItem.text.trim();
+        const transactionDate = parseImportDate(sourceDateText, "DD/MM/YYYY");
+        const sourceAmountText = compactPdfAmount(amountItem.text);
+        let signedAmountMinor: number | null = null;
+        try {
+          signedAmountMinor = parseImportAmountToMinor(sourceAmountText, ",");
+        } catch {
+          // The row remains reviewable with an invalid-amount marker.
+        }
+
+        buildPdfRow({
+          rows,
+          info: ITAU_ACCOUNT_ADAPTER_INFO,
+          pageNumber: page.pageNumber,
+          sourceDateText,
+          sourceAmountText,
+          transactionDate,
+          originalDescription: [
+            ...descriptionItems.map((item) => item.text.trim()),
+            ...continuation,
+          ].join(" "),
+          signedAmountMinor,
+          confidence: 0.96,
+        });
+      }
+    }
+
+    if (rows.length === 0) {
+      throw new PdfImportError(
+        "incompatible",
+        "O extrato do Itaú foi reconhecido, mas nenhuma movimentação pôde ser lida.",
+      );
+    }
+    return rows;
+  },
+};
+
+function itauCardHeaderIsPresent(document: PdfTextDocument) {
+  const firstPage = document.pages[0];
+  if (!firstPage) return false;
+  const text = compactPdfLetters(firstPage.lines.join(" "));
+  return (
+    text.includes("resumodafatura") &&
+    text.includes("totaldestafatura") &&
+    text.includes("vencimento") &&
+    document.pages.some((page) =>
+      compactPdfLetters(page.lines.join(" ")).includes("lancamentoscomprasesaques"),
+    )
+  );
+}
+
+function itauCardInvoiceMonth(document: PdfTextDocument) {
+  const firstPage = document.pages[0];
+  const line = firstPage?.lines.find((value) =>
+    /vencimento\s*:/i.test(value),
+  );
+  const match = line?.replace(/\s/g, "").match(/vencimento:(\d{1,2})\/(\d{1,2})\/(\d{4})/i);
+  if (!match) return null;
+  const date = parseImportDate(
+    `${match[1].padStart(2, "0")}/${match[2].padStart(2, "0")}/${match[3]}`,
+    "DD/MM/YYYY",
+  );
+  return date ? { month: Number(match[2]), year: Number(match[3]) } : null;
+}
+
+export const itauCreditCardInvoiceAdapter: PdfImportAdapter = {
+  info: ITAU_CARD_ADAPTER_INFO,
+
+  detect(document) {
+    return itauCardHeaderIsPresent(document) &&
+      document.pages.some((page) => page.positionedLines?.length)
+      ? 1
+      : 0;
+  },
+
+  parse(document) {
+    const rows: ParsedImportRow[] = [];
+    const invoiceMonth = itauCardInvoiceMonth(document);
+    if (!invoiceMonth) {
+      throw new PdfImportError(
+        "incompatible",
+        "Não foi possível identificar o mês de vencimento da fatura do Itaú.",
+      );
+    }
+
+    let inPurchases = false;
+    for (const page of document.pages) {
+      const lines = page.positionedLines;
+      if (!lines) {
+        throw new PdfImportError(
+          "incompatible",
+          "A fatura do Itaú exige um PDF com colunas posicionadas.",
+        );
+      }
+
+      for (const line of lines) {
+        const marker = compactPdfLetters(line.text);
+        if (marker.includes("lancamentoscomprasesaques")) {
+          inPurchases = true;
+          continue;
+        }
+        if (marker.includes("lancamentosnocartao")) {
+          inPurchases = false;
+        }
+        if (!inPurchases) continue;
+
+        const dateItem = line.items.find(
+          (item) =>
+            item.x >= 120 &&
+            item.x < 165 &&
+            /^\d{1,2}\/\d{1,2}$/.test(item.text.replace(/\s/g, "")),
+        );
+        const amountItem = line.items.find(
+          (item) =>
+            item.x >= 295 &&
+            item.x < 355 &&
+            brazilianAmountPattern.test(compactPdfAmount(item.text)),
+        );
+        const description = line.items
+          .filter((item) => item.x >= 165 && item.x < 295)
+          .map((item) => item.text.trim())
+          .filter(Boolean)
+          .join(" ");
+        if (!dateItem || !amountItem || !description) continue;
+
+        const [day, month] = dateItem.text.replace(/\s/g, "").split("/");
+        const purchaseMonth = Number(month);
+        const purchaseYear =
+          invoiceMonth.year - (purchaseMonth > invoiceMonth.month ? 1 : 0);
+        const sourceDateText = `${day.padStart(2, "0")}/${month.padStart(2, "0")}/${purchaseYear}`;
+        const transactionDate = parseImportDate(sourceDateText, "DD/MM/YYYY");
+        const sourceAmountText = compactPdfAmount(amountItem.text);
+        // A credit on the invoice is not a purchase and needs a separate review flow.
+        if (sourceAmountText.startsWith("-")) continue;
+        let signedAmountMinor: number | null = null;
+        try {
+          signedAmountMinor = -Math.abs(
+            parseImportAmountToMinor(sourceAmountText, ","),
+          );
+        } catch {
+          // The row remains reviewable with an invalid-amount marker.
+        }
+
+        buildPdfRow({
+          rows,
+          info: ITAU_CARD_ADAPTER_INFO,
+          pageNumber: page.pageNumber,
+          sourceDateText,
+          sourceAmountText: `-${sourceAmountText}`,
+          transactionDate,
+          originalDescription: description,
+          signedAmountMinor,
+          confidence: 0.91,
+        });
+      }
+    }
+
+    if (rows.length === 0) {
+      throw new PdfImportError(
+        "incompatible",
+        "A fatura do Itaú foi reconhecida, mas nenhuma compra pôde ser lida.",
+      );
+    }
+    return rows;
+  },
+};
 
 function buildPdfRow(input: {
   rows: ParsedImportRow[];
@@ -574,6 +839,8 @@ export const nubankAccountStatementAdapter: PdfImportAdapter = {
 export const PDF_IMPORT_ADAPTERS: readonly PdfImportAdapter[] = [
   bradescoAccountStatementAdapter,
   nubankAccountStatementAdapter,
+  itauAccountStatementAdapter,
+  itauCreditCardInvoiceAdapter,
   fixtureBankStatementAdapter,
 ];
 
